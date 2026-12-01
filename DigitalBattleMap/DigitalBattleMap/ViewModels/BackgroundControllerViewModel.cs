@@ -441,64 +441,66 @@ public class BackgroundControllerViewModel : ControllerViewModelBase
             System.Windows.MessageBox.Show("Enter a valid grid size before detecting the background grid.", "Grid detection");
             return;
         }
-
-        GridDetection.GridAlignmentResult? result;
-        try
-        {
-            result = GridDetection.DetectGrid(_fullBackgroundBitmap);
-        }
-        catch (Exception exception)
-        {
-            exception.Log();
-            System.Windows.MessageBox.Show($"Grid detection failed: {exception.Message} See exception log for details.", "Grid detection");
-            return;
-        }
-
-        if (result == null)
-        {
-            System.Windows.MessageBox.Show("No grid detected. The background was not changed.", "Grid detection");
-            return;
-        }
-
-        if (!FitToDetectedGrid(result))
-        {
-            System.Windows.MessageBox.Show("Cannot fit the detected grid at the current grid size and feet per cell.", "Grid detection");
-            return;
-        }
-
-        GridCellsWidth = Math.Max(1, (int)Math.Round((double)_fullBackgroundBitmap.Width / result.GridSize));
-        GridCellsHeight = Math.Max(1, (int)Math.Round((double)_fullBackgroundBitmap.Height / result.GridSize));
+        GridDetection.DetectGrid(_fullBackgroundBitmap);
     }
+    //     GridDetection.GridAlignmentResult? result;
+    //     try
+    //     {
+    
+    //         result = GridDetection.DetectGrid(_fullBackgroundBitmap);
+    //     }
+    //     catch (Exception exception)
+    //     {
+    //         exception.Log();
+    //         System.Windows.MessageBox.Show($"Grid detection failed: {exception.Message} See exception log for details.", "Grid detection");
+    //         return;
+    //     }
 
-    private bool FitToDetectedGrid(GridDetection.GridAlignmentResult result)
-    {
-        var gridCellsPerBackgroundGridCell = Math.Max(Math.Round((double)FeetPerGridCell / Constants.FeetPerGridCell), 1);
-        var targetGridSize = GridSize * gridCellsPerBackgroundGridCell;
-        var scale = targetGridSize / result.GridSize;
-        var width = Math.Round(_mapSize.Width / scale);
-        var height = Math.Round(_mapSize.Height / scale);
-        if (width < 1 || height < 1 || width > int.MaxValue || height > int.MaxValue)
-        {
-            return false;
-        }
+    //     if (result == null)
+    //     {
+    //         System.Windows.MessageBox.Show("No grid detected. The background was not changed.", "Grid detection");
+    //         return;
+    //     }
 
-        var newAreaWidth = (int)width;
-        var newAreaHeight = (int)height;
-        var centeredX = _area.X + (int)Math.Round((_area.Width - newAreaWidth) / 2d);
-        var centeredY = _area.Y + (int)Math.Round((_area.Height - newAreaHeight) / 2d);
-        var mapGridOffset = Mathematics.CalculateGridOffset(GridSize);
-        var phaseX = result.OffsetX - (mapGridOffset.X / scale);
-        var phaseY = result.OffsetY - (mapGridOffset.Y / scale);
+    //     if (!FitToDetectedGrid(result))
+    //     {
+    //         System.Windows.MessageBox.Show("Cannot fit the detected grid at the current grid size and feet per cell.", "Grid detection");
+    //         return;
+    //     }
 
-        _area = new Rectangle(
-            (int)Math.Round(phaseX + (Math.Round((centeredX - phaseX) / result.GridSize) * result.GridSize)),
-            (int)Math.Round(phaseY + (Math.Round((centeredY - phaseY) / result.GridSize) * result.GridSize)),
-            newAreaWidth,
-            newAreaHeight);
+    //     GridCellsWidth = Math.Max(1, (int)Math.Round((double)_fullBackgroundBitmap.Width / result.GridSize));
+    //     GridCellsHeight = Math.Max(1, (int)Math.Round((double)_fullBackgroundBitmap.Height / result.GridSize));
+    // }
 
-        CreateBackground();
-        return true;
-    }
+    // private bool FitToDetectedGrid(GridDetection.GridAlignmentResult result)
+    // {
+    //     var gridCellsPerBackgroundGridCell = Math.Max(Math.Round((double)FeetPerGridCell / Constants.FeetPerGridCell), 1);
+    //     var targetGridSize = GridSize * gridCellsPerBackgroundGridCell;
+    //     var scale = targetGridSize / result.GridSize;
+    //     var width = Math.Round(_mapSize.Width / scale);
+    //     var height = Math.Round(_mapSize.Height / scale);
+    //     if (width < 1 || height < 1 || width > int.MaxValue || height > int.MaxValue)
+    //     {
+    //         return false;
+    //     }
+
+    //     var newAreaWidth = (int)width;
+    //     var newAreaHeight = (int)height;
+    //     var centeredX = _area.X + (int)Math.Round((_area.Width - newAreaWidth) / 2d);
+    //     var centeredY = _area.Y + (int)Math.Round((_area.Height - newAreaHeight) / 2d);
+    //     var mapGridOffset = Mathematics.CalculateGridOffset(GridSize);
+    //     var phaseX = result.OffsetX - (mapGridOffset.X / scale);
+    //     var phaseY = result.OffsetY - (mapGridOffset.Y / scale);
+
+    //     _area = new Rectangle(
+    //         (int)Math.Round(phaseX + (Math.Round((centeredX - phaseX) / result.GridSize) * result.GridSize)),
+    //         (int)Math.Round(phaseY + (Math.Round((centeredY - phaseY) / result.GridSize) * result.GridSize)),
+    //         newAreaWidth,
+    //         newAreaHeight);
+
+    //     CreateBackground();
+    //     return true;
+    // }
 
     private void NotifyGridSizeChanged(int newGridSize)
     {
