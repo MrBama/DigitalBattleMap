@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.Linq;
-using System.Windows.Controls;
 
 namespace DigitalBattleMap.Utilities;
 
@@ -28,7 +27,7 @@ internal class GridDetection(GrayBitmap bitmap, Bitmap original)
 
     public Bitmap Original { get; } = original;
 
-    public static Rectangle? DetectGrid(Bitmap original)
+    public static RectangleF? DetectGrid(Bitmap original)
     {
         ArgumentNullException.ThrowIfNull(original);
 
@@ -36,7 +35,7 @@ internal class GridDetection(GrayBitmap bitmap, Bitmap original)
         return new GridDetection(bitmap, original).Detect();
     }
 
-    private Rectangle? Detect()
+    private RectangleF? Detect()
     {
         var sw = Stopwatch.StartNew();
 
@@ -144,7 +143,8 @@ internal class GridDetection(GrayBitmap bitmap, Bitmap original)
 
         snapshot2.Save("C:\\Temp\\Image2.png", System.Drawing.Imaging.ImageFormat.Png);
 
-        return null;
+        var bestGrid = grids.First();
+        return new RectangleF((float)bestGrid.Left, (float)bestGrid.Top, (float)bestGrid.Size, (float)bestGrid.Size);
     }
 
     private int[] GetSamplingIndexes(int size, int count)
