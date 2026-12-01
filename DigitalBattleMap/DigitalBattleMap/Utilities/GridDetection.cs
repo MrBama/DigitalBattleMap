@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.Linq;
+using System.Windows.Controls;
 
 namespace DigitalBattleMap.Utilities;
 
@@ -63,14 +64,27 @@ internal class GridDetection(GrayBitmap bitmap, Bitmap original)
 
         // Put distances in buckets to find the most occurring distances
         var buckets = CreateBuckets(distances, 2);
+        buckets = buckets.Take(5).ToArray();
 
         // For the larges buckets, calculate the frequent occurring indexes (row or column)
-        buckets = buckets.Take(10).ToArray();
-        FindFrequentEdgeIndexes(rowEdgeIndexes);
+        var (rowIndexBuckets, rowMostFrequentIndexes) = FindFrequentEdgeIndexes(rowEdgeIndexes);
+        var (columnIndexBuckets, columnMostFrequentIndexes) = FindFrequentEdgeIndexes(columnEdgeIndexes);
+        //var combinedBuckets = CombineBuckets(CombineBuckets(buckets, rowIndexBuckets), columnIndexBuckets);
+        var combinedBuckets = CombineBuckets(rowIndexBuckets, columnIndexBuckets);
 
         // Try to match edge detection findings (indexes) with the expected indexes of a grid calculated by the bucket size.
-        // Use the grid size for the calculated grid with the most edge detection matches at expected points.
+        var rowIndexesFlat = rowEdgeIndexes.SelectMany(ri => ri).ToArray();
+        var columnIndexesFlat = columnEdgeIndexes.SelectMany(ci => ci).ToArray();
+        var grids = new List<GridTester>();
+        foreach (var bucket in combinedBuckets)
+        {
+            var potentialSizes = bucket.Distinct().ToArray();
+            var grid = GridTester.FindBestGrid(potentialSizes, rowIndexesFlat, columnIndexesFlat, rowMostFrequentIndexes, columnMostFrequentIndexes, Bitmap.Width, Bitmap.Height);
+            grids.Add(grid);
+        }
 
+        // Use the grid size for the calculated grid with the most edge detection matches at expected points.
+        grids = grids.OrderByDescending(g => g.Score).ToList();
 
         Console.WriteLine("Elapsed: " + sw.Elapsed.TotalMilliseconds + " ms");
 
@@ -346,11 +360,11 @@ internal class GridDetection(GrayBitmap bitmap, Bitmap original)
         return buckets.Select(b => b.ToArray()).OrderByDescending(b => b.Length).ToArray();
     }
 
-    private void FindFrequentEdgeIndexes(int[][] edgeIndexes) 
+    private (int[][] buckets, int[] mostOccurringIndexes) FindFrequentEdgeIndexes(int[][] edgeIndexes)
     {
         var indexFrequency = edgeIndexes.SelectMany(ei => ei).GroupBy(ei => ei).ToDictionary(k => k.Key, v => v.Count());
         var top10Percent = indexFrequency.Select(v => v.Value).OrderByDescending(v => v).Take((int)Math.Ceiling(indexFrequency.Count * 0.1d)).Average();
-        var mostOccuringIndexes = indexFrequency.OrderByDescending(v => v.Value).TakeWhile(v =>v.Value >= top10Percent).Select(v => v.Key).OrderBy(x => x).ToArray();
+        var mostOccuringIndexes = indexFrequency.OrderByDescending(v => v.Value).TakeWhile(v => v.Value >= top10Percent).Select(v => v.Key).OrderBy(x => x).ToArray();
 
         var distances = new List<int>();
         for (int i = 1; i < mostOccuringIndexes.Length; i++)
@@ -359,5 +373,49 @@ internal class GridDetection(GrayBitmap bitmap, Bitmap original)
         }
 
         var buckets = CreateBuckets(distances.ToArray(), 2);
+        return (buckets, mostOccuringIndexes);
+    }
+
+    private int[][] CombineBuckets(int[][] primary, int[][] secondary)
+    {
+        var buckets = new List<int[]>();
+        var secondariesAdded = new List<int>();
+
+        foreach (var bucket in primary)
+        {
+            int pmin = bucket.Min();
+            int pmax = bucket.Max();
+            bool found = false;
+
+            for (int i = 0; i < secondary.Length; i++)
+            {
+                int smin = secondary[i].Min();
+                int smax = secondary[i].Max();
+
+                if ((smin >= pmin && smin <= pmax) || (smax >= pmin && smax <= pmax))
+                {
+                    buckets.Add(bucket.Concat(secondary[i]).ToArray());
+                    secondariesAdded.Add(i);
+                    found = true;
+                    break;
+                }
+            }
+
+            if (!found)
+            {
+                buckets.Add(bucket);
+            }
+        }
+
+        if (secondariesAdded.Count != secondary.Length)
+        {
+            var missingSecondaries = Enumerable.Range(0, secondary.Length).Except(secondariesAdded).ToList();
+            foreach (var missing in missingSecondaries)
+            {
+                buckets.Add(secondary[missing]);
+            }
+        }
+
+        return buckets.ToArray();
     }
 }
