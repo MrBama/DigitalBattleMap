@@ -1,16 +1,13 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Drawing;
 using System.Linq;
-using System.Text;
-using System.Windows.Media;
 
 namespace DigitalBattleMap.Utilities;
 
 internal class GridTester
 {
-    private int score;
-    private readonly int size;
+    private double score;
+    private readonly double size;
     private readonly int[] rowIndexes;
     private readonly int[] columnIndexes;
     private readonly int[] frequentRowIndexes;
@@ -18,7 +15,7 @@ internal class GridTester
     private readonly int imageWidth;
     private readonly int imageHeight;
 
-    public GridTester(int size, int[] rowIndexes, int[] columnIndexes, int[] frequentRowIndexes, int[] frequentColumnIndexes, int imageWidth, int imageHeight)
+    public GridTester(double size, int[] rowIndexes, int[] columnIndexes, int[] frequentRowIndexes, int[] frequentColumnIndexes, int imageWidth, int imageHeight)
     {
         score = 0;
         this.size = size;
@@ -30,12 +27,28 @@ internal class GridTester
         this.imageHeight = imageHeight;
     }
 
-    public int Score => score;
+    public double Size => size;
+
+    /// <summary>
+    /// X position (in pixels) of the top left corner of the first full grid square.
+    /// </summary>
+    public double Left { get; private set; }
+
+    /// <summary>
+    /// Y position (in pixels) of the top left corner of the first full grid square.
+    /// </summary>
+    public double Top { get; private set; }
+
+    public double Score => score;
 
     public static GridTester FindBestGrid(int[] potentialSizes, int[] rowIndexes, int[] columnIndexes, int[] frequentRowIndexes, int[] frequentColumnIndexes, int imageWidth, int imageHeight)
     {
         var grids = new List<GridTester>();
-        foreach (var potentialSize in potentialSizes)
+
+        // The actual grid pitch is rarely a whole number of pixels, so also try fractional sizes
+        // (-0.5 to +0.5 pixels in steps of 0.05) around every potential size.
+        var fractionalSizes = potentialSizes.Distinct().SelectMany(p => Enumerable.Range(-10, 21).Select(k => p + k * 0.05));
+        foreach (var potentialSize in fractionalSizes)
         {
             var grid = new GridTester(potentialSize, rowIndexes, columnIndexes, frequentRowIndexes, frequentColumnIndexes, imageWidth, imageHeight);
             grids.Add(grid);
@@ -73,65 +86,85 @@ internal class GridTester
         var bestColumnAlignment = columnAlignmentTesters.OrderByDescending(ca => ca.Score).First();
 
         score = bestRowAlignment.Score + bestColumnAlignment.Score;
+
+        // Rows are scanned horizontally (x positions), columns are scanned vertically (y positions).
+        Left = bestRowAlignment.FirstLinePosition;
+        Top = bestColumnAlignment.FirstLinePosition;
     }
 }
 
 internal class GridAlignmentTester
 {
-    private int score;
+    private double score;
     private readonly int[] indexes;
     private readonly int alignmentIndex;
     private readonly int[] gridIndexes;
+    private readonly int totalImageSize;
 
-    public GridAlignmentTester(int size, int alignment, int[] indexes, int totalImageSize)
+    public GridAlignmentTester(double size, int alignment, int[] indexes, int totalImageSize)
     {
         Size = size;
         score = 0;
         alignmentIndex = alignment;
         this.indexes = indexes;
+        this.totalImageSize = totalImageSize;
 
+        // Keep the position fractional and round every line separately, so that the rounding error doesn't accumulate.
         var index = new List<int>();
-        for (int i = alignmentIndex; i >= 0; i -= size)
+        for (double i = alignmentIndex; i >= 0; i -= size)
         {
-            index.Add(i);
+            index.Add((int)Math.Round(i));
         }
-        for (int i = alignmentIndex; i < totalImageSize; i += size)
+        for (double i = alignmentIndex + size; i < totalImageSize; i += size)
         {
-            index.Add(i);
+            index.Add((int)Math.Round(i));
         }
 
-        gridIndexes = index.Distinct().OrderBy(x => x).ToArray();
+        gridIndexes = index.Where(x => x < totalImageSize).Distinct().OrderBy(x => x).ToArray();
     }
 
-    public int Size {get;}
+    public double Size { get; }
 
-    public int Score => score;
+    public double Score => score;
 
     public int[] GridIndexes => gridIndexes;
 
     public int AlignmentIndex => alignmentIndex;
 
+    // Position of the first grid line inside the image, not rounded to whole pixels.
+    public double FirstLinePosition => alignmentIndex - Math.Floor(alignmentIndex / Size) * Size;
+
     public void Test()
     {
-        score = 0;
-        var leftoverIndexes = indexes.ToList();
+        // Count how many scan lines have detected an edge at every position.
+        var votes = new int[totalImageSize];
+        foreach (var index in indexes)
+        {
+            votes[index]++;
+        }
+
+        // Exact matches have weight 3, matches 1 pixel off have weight 2, matches 2 pixels off have weight 1.
+        double rawScore = 0;
+        double totalWeight = 0;
         foreach (var index in gridIndexes)
         {
-            var exactMatch = leftoverIndexes.Where(x => x - index == 0).ToList();
-            score += exactMatch.Count * 3;
-            var closeMatch = leftoverIndexes.Where(x => Math.Abs(x - index) == 1).ToList();
-            score += closeMatch.Count * 2;
-            var farMatch = leftoverIndexes.Where(x => Math.Abs(x - index) == 2).ToList();
-            score += farMatch.Count * 1;
-
-            leftoverIndexes = leftoverIndexes.Except(exactMatch).Except(closeMatch).Except(farMatch).ToList();
-
-            if (exactMatch.Count == 0 && closeMatch.Count == 0 && farMatch.Count == 0)
+            for (int offset = -2; offset <= 2; offset++)
             {
-                score -= 10;
+                var position = index + offset;
+                if (position < 0 || position >= totalImageSize)
+                {
+                    continue;
+                }
+
+                var weight = 3 - Math.Abs(offset);
+                rawScore += weight * votes[position];
+                totalWeight += weight;
             }
         }
 
-        //score -= leftoverIndexes.Count;
+        // Compare with the score that randomly placed edges would get. Without this, small sizes always win
+        // because their many grid lines cover the entire image.
+        var expectedScore = totalWeight * indexes.Length / totalImageSize;
+        score = expectedScore > 0 ? (rawScore - expectedScore) / Math.Sqrt(expectedScore) : 0;
     }
 }
