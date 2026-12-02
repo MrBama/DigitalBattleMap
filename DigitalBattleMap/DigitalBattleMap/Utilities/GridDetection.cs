@@ -3,13 +3,13 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.Linq;
+using System.Net.Sockets;
+using System.Runtime.ConstrainedExecution;
 
 namespace DigitalBattleMap.Utilities;
 
 internal readonly record struct OrientedEdge(int Gx, int Gy, double Magnitude)
 {
-    private readonly double GradientAngleDegrees => Math.Atan2(Gy, Gx) * 180.0 / Math.PI;
-
     public bool IsVerticalEdge(double dominanceRatio = 1.5)
     {
         return Math.Abs(Gx) >= Math.Abs(Gy) * dominanceRatio;
@@ -18,6 +18,33 @@ internal readonly record struct OrientedEdge(int Gx, int Gy, double Magnitude)
     public bool IsHorizontalEdge(double dominanceRatio = 1.5)
     {
         return Math.Abs(Gy) >= Math.Abs(Gx) * dominanceRatio;
+    }
+}
+
+internal class GridCandidate
+{
+    private readonly List<int> observations;
+
+    public GridCandidate(int size)
+    {
+        Size = size;
+    }
+
+    public int Size { get; }
+
+    public double Score { get; private set; }
+
+    public double Consistency { get; private set; }
+
+    public int Observations => observations.Count;
+
+    public void Add(int value)
+    {
+        observations.Add(value);
+
+        double spread = observations.Max() - observations.Min();
+        Consistency = 1.0d / (spread + 1);
+        Score = observations.Count * Consistency;
     }
 }
 
@@ -85,63 +112,7 @@ internal class GridDetection(GrayBitmap bitmap, Bitmap original)
         // Use the grid size for the calculated grid with the most edge detection matches at expected points.
         grids = grids.OrderByDescending(g => g.Score).ToList();
 
-        Console.WriteLine("Elapsed: " + sw.Elapsed.TotalMilliseconds + " ms");
-
-        using var snapshot = new Bitmap(Original);
-        for (int i = 0; i < columnIndexes.Length; i++)
-        {
-            var index = rowIndexes[i];
-            var row = rowEdges[i];
-            //var index = columnIndexes[i];
-            //var column = columnEdges[i];
-
-            for (int j = 0; j < row.Length; j++)
-            {
-                var originalColor = snapshot.GetPixel(j, index);
-                //var originalColor = snapshot.GetPixel(index, j);
-                var color = originalColor;
-                if (row[j].IsVerticalEdge() && row[j].Magnitude >= highMagnitude)
-                //if (column[j].IsHorizontalEdge() && column[j].Magnitude >= highMagnitude)
-                {
-                    color = Color.Red;
-                }
-                else if (row[j].IsVerticalEdge() && row[j].Magnitude >= lowMagnitude)
-                //else if (column[j].IsHorizontalEdge() && column[j].Magnitude >= lowMagnitude)
-                {
-                    color = Color.Yellow;
-                }
-
-                snapshot.SetPixel(j, index, color);
-                //snapshot.SetPixel(index, j, color);
-            }
-        }
-
-        snapshot.Save("C:\\Temp\\Image1.png", System.Drawing.Imaging.ImageFormat.Png);
-
-
-        using var snapshot2 = new Bitmap(Original);
-        for (int i = 0; i < rowIndexes.Length; i++)
-        {
-            var index = rowIndexes[i];
-            var row = rowEdgesBinary[i];
-            //var index = columnIndexes[i];
-            //var column = columnEdges[i];
-
-            for (int j = 0; j < row.Length; j++)
-            {
-                if (row[j] == 255)
-                {
-                    snapshot2.SetPixel(j, index, Color.Red);
-                }
-
-                if (row[j] == 1)
-                {
-                    snapshot2.SetPixel(j, index, Color.Lime);
-                }
-            }
-        }
-
-        snapshot2.Save("C:\\Temp\\Image2.png", System.Drawing.Imaging.ImageFormat.Png);
+        Debug.WriteLine("Elapsed: " + sw.Elapsed.TotalMilliseconds + " ms");
 
         var bestGrid = grids.First();
         return new RectangleF((float)bestGrid.Left, (float)bestGrid.Top, (float)bestGrid.Size, (float)bestGrid.Size);
@@ -260,7 +231,7 @@ internal class GridDetection(GrayBitmap bitmap, Bitmap original)
                 }
             }
 
-            for (int i = bytes.Length - 1; i >= 0; i--)
+            for (int i = bytes.Length - 2; i >= 0; i--)
             {
                 if (bytes[i] == 1 && bytes[i + 1] == 255)
                 {
@@ -360,6 +331,27 @@ internal class GridDetection(GrayBitmap bitmap, Bitmap original)
         return buckets.Select(b => b.ToArray()).OrderByDescending(b => b.Length).ToArray();
     }
 
+    private Dictionary<int, GridCandidate> GetGridCandidates(int[] values, int threshold)
+    {
+        var sorted = values.OrderBy(x => x).ToArray();
+        var candidates = new Dictionary<int, GridCandidate>();
+        GridCandidate? current = null;
+        for (int i = 0; i < sorted.Length; i++)
+        {
+            if (current == null || (Math.Abs(current.Size - sorted[i]) <= threshold))
+            {
+                current = GetOrCreateGridCandidate(sorted[i], candidates, threshold);
+                current.Add(sorted[i]);
+            }
+            else
+            {
+                current.Add(sorted[i]);
+            }
+        }
+
+        return candidates;
+    }
+
     private (int[][] buckets, int[] mostOccurringIndexes) FindFrequentEdgeIndexes(int[][] edgeIndexes)
     {
         var indexFrequency = edgeIndexes.SelectMany(ei => ei).GroupBy(ei => ei).ToDictionary(k => k.Key, v => v.Count());
@@ -417,5 +409,25 @@ internal class GridDetection(GrayBitmap bitmap, Bitmap original)
         }
 
         return buckets.ToArray();
+    }
+
+    private GridCandidate GetOrCreateGridCandidate(int size, Dictionary<int, GridCandidate> candidates, int threshold)
+    {
+        if (candidates.TryGetValue(size, out var existing))
+        {
+            return existing;
+        }
+
+        foreach (var candidate in candidates.Values)
+        {
+            if (Math.Abs(candidate.Size - size) <= threshold)
+            {
+                return candidate;
+            }
+        }
+
+        var newCandidate = new GridCandidate(size);
+        candidates.Add(size, newCandidate);
+        return newCandidate;
     }
 }
