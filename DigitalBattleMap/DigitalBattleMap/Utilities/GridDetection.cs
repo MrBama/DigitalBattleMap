@@ -23,11 +23,19 @@ internal readonly record struct OrientedEdge(int Gx, int Gy, double Magnitude)
 
 internal class GridCandidate
 {
-    private readonly List<int> observations;
+    private readonly Dictionary<GridCandidateSource, int> observations;
+    private readonly List<int> uniqueValues;
 
     public GridCandidate(int size)
     {
         Size = size;
+        uniqueValues = new();
+        observations = new()
+        {
+            {GridCandidateSource.Distance, 0 },
+            {GridCandidateSource.RowIndex, 0 },
+            {GridCandidateSource.ColumnIndex, 0 },
+        };
     }
 
     public int Size { get; }
@@ -38,13 +46,32 @@ internal class GridCandidate
 
     public int Observations => observations.Count;
 
-    public void Add(int value)
+    public void Add(int value, GridCandidateSource source)
     {
-        observations.Add(value);
+        if (observations.ContainsKey(source))
+        {
+            observations[source] += 1;
+        }
+        else
+        {
+            observations.Add(source, 1);
+        }
 
-        double spread = observations.Max() - observations.Min();
+        if (!uniqueValues.Contains(value))
+        {
+            uniqueValues.Add(value);
+        }
+
+        double spread = uniqueValues.Max() - uniqueValues.Min();
         Consistency = 1.0d / (spread + 1);
-        Score = observations.Count * Consistency;
+        Score = (observations[GridCandidateSource.Distance] + observations[GridCandidateSource.RowIndex] * 2 + observations[GridCandidateSource.ColumnIndex] * 2) * Consistency;
+    }
+
+    public enum GridCandidateSource
+    {
+        Distance,
+        RowIndex,
+        ColumnIndex,
     }
 }
 
@@ -89,6 +116,7 @@ internal class GridDetection(GrayBitmap bitmap, Bitmap original)
         var distances = GetEdgeDistances(rowEdgeIndexes).Concat(GetEdgeDistances(columnEdgeIndexes)).ToArray();
 
         // Put distances in buckets to find the most occurring distances
+        var gridCandidates = GetGridCandidates(distances, 2, GridCandidate.GridCandidateSource.Distance);
         var buckets = CreateBuckets(distances, 2);
         buckets = buckets.Take(5).ToArray();
 
@@ -331,21 +359,21 @@ internal class GridDetection(GrayBitmap bitmap, Bitmap original)
         return buckets.Select(b => b.ToArray()).OrderByDescending(b => b.Length).ToArray();
     }
 
-    private Dictionary<int, GridCandidate> GetGridCandidates(int[] values, int threshold)
+    private Dictionary<int, GridCandidate> GetGridCandidates(int[] values, int threshold, GridCandidate.GridCandidateSource source)
     {
         var sorted = values.OrderBy(x => x).ToArray();
         var candidates = new Dictionary<int, GridCandidate>();
         GridCandidate? current = null;
         for (int i = 0; i < sorted.Length; i++)
         {
-            if (current == null || (Math.Abs(current.Size - sorted[i]) <= threshold))
+            if (current == null || (Math.Abs(current.Size - sorted[i]) > threshold))
             {
                 current = GetOrCreateGridCandidate(sorted[i], candidates, threshold);
-                current.Add(sorted[i]);
+                current.Add(sorted[i], source);
             }
             else
             {
-                current.Add(sorted[i]);
+                current.Add(sorted[i], source);
             }
         }
 
