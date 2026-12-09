@@ -95,7 +95,6 @@ internal class GridDetection(GrayBitmap bitmap, Bitmap original)
         // Select a set of randomly spaced lines on the image.
         // We want to analyse 50 lines vertically and horizontally.
         var rowIndexes = GetSamplingIndexes(Bitmap.Height, 50);
-        //var rowIndexes = Enumerable.Range(1, Bitmap.Height - 2);
         var columnIndexes = GetSamplingIndexes(Bitmap.Width, 50);
 
         var rowEdges = rowIndexes.Select(r => ProcessScanLine(r, Bitmap.GetRow)).ToArray();
@@ -124,8 +123,14 @@ internal class GridDetection(GrayBitmap bitmap, Bitmap original)
         var columnMostFrequentIndexes = FindFrequentEdgeIndexes(gridCandidates, columnEdgeIndexes, GridCandidate.GridCandidateSource.ColumnIndex);
 
         // Noise can give candidates with a small size (for example 2) a large score. Only explore then further if there are no larger candidates.
-        var lowSizeFilter = gridCandidates.Any(gc => gc.Value.Size >= 10 && gc.Value.ObservedEverywhere);
-        var gridsToTest = gridCandidates.Values.Where(gc => gc.ObservedEverywhere && (!lowSizeFilter || gc.Size >= 10)).OrderByDescending(gc => gc.Score).Take(10).ToList();
+        var hasLargeSizeCandidates = gridCandidates.Any(gc => gc.Value.Size >= 10 && gc.Value.ObservedEverywhere);
+        var hasExtremeCellCountCandidates = gridCandidates.Values.Any(gc => gc.ObservedEverywhere && (!hasLargeSizeCandidates || gc.Size >= 10) && Bitmap.Width / gc.Size < 100 && Bitmap.Width / gc.Size >= 10);
+        var gridsToTest = gridCandidates.Values
+            .Where(gc => gc.ObservedEverywhere && (!hasLargeSizeCandidates || gc.Size >= 10))
+            .Where(gc => !hasExtremeCellCountCandidates || (Bitmap.Width / gc.Size < 100 && Bitmap.Width / gc.Size >= 10))
+            .OrderByDescending(gc => gc.Score)
+            .Take(10)
+            .ToList();
 
         // Try to match edge detection findings (indexes) with the expected indexes of a grid calculated by the bucket size.
         var rowIndexesFlat = rowEdgeIndexes.SelectMany(ri => ri).ToArray();
