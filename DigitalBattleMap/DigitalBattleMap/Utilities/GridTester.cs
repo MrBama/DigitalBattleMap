@@ -14,8 +14,9 @@ internal class GridTester
     private readonly int[] frequentColumnIndexes;
     private readonly int imageWidth;
     private readonly int imageHeight;
+    private readonly int threshold;
 
-    public GridTester(double size, int[] rowIndexes, int[] columnIndexes, int[] frequentRowIndexes, int[] frequentColumnIndexes, int imageWidth, int imageHeight)
+    public GridTester(double size, int[] rowIndexes, int[] columnIndexes, int[] frequentRowIndexes, int[] frequentColumnIndexes, int imageWidth, int imageHeight, int threshold)
     {
         score = 0;
         this.size = size;
@@ -25,6 +26,7 @@ internal class GridTester
         this.frequentColumnIndexes = frequentColumnIndexes;
         this.imageWidth = imageWidth;
         this.imageHeight = imageHeight;
+        this.threshold = threshold;
     }
 
     public double Size => size;
@@ -41,7 +43,7 @@ internal class GridTester
 
     public double Score => score;
 
-    public static GridTester FindBestGrid(int[] potentialSizes, int[] rowIndexes, int[] columnIndexes, int[] frequentRowIndexes, int[] frequentColumnIndexes, int imageWidth, int imageHeight)
+    public static GridTester FindBestGrid(int[] potentialSizes, int[] rowIndexes, int[] columnIndexes, int[] frequentRowIndexes, int[] frequentColumnIndexes, int imageWidth, int imageHeight, int threshold)
     {
         var grids = new List<GridTester>();
 
@@ -50,7 +52,7 @@ internal class GridTester
         var fractionalSizes = potentialSizes.Distinct().SelectMany(p => Enumerable.Range(-10, 21).Select(k => p + k * 0.05));
         foreach (var potentialSize in fractionalSizes)
         {
-            var grid = new GridTester(potentialSize, rowIndexes, columnIndexes, frequentRowIndexes, frequentColumnIndexes, imageWidth, imageHeight);
+            var grid = new GridTester(potentialSize, rowIndexes, columnIndexes, frequentRowIndexes, frequentColumnIndexes, imageWidth, imageHeight, threshold);
             grids.Add(grid);
             grid.Test();
         }
@@ -66,7 +68,7 @@ internal class GridTester
         var rowAlignmentTesters = new List<GridAlignmentTester>();
         for (int i = 0; i < leftoverRowAlignments.Length; i++)
         {
-            var tester = new GridAlignmentTester(size, leftoverRowAlignments[i], rowIndexes, imageWidth);
+            var tester = new GridAlignmentTester(size, leftoverRowAlignments[i], rowIndexes, imageWidth, threshold);
             rowAlignmentTesters.Add(tester);
             tester.Test();
             leftoverRowAlignments = leftoverRowAlignments.Except(tester.GridIndexes.Except([leftoverRowAlignments[i]])).ToArray();
@@ -76,7 +78,7 @@ internal class GridTester
         var columnAlignmentTesters = new List<GridAlignmentTester>();
         for (int i = 0; i < leftoverColumnAlignments.Length; i++)
         {
-            var tester = new GridAlignmentTester(size, leftoverColumnAlignments[i], columnIndexes, imageHeight);
+            var tester = new GridAlignmentTester(size, leftoverColumnAlignments[i], columnIndexes, imageHeight, threshold);
             columnAlignmentTesters.Add(tester);
             tester.Test();
             leftoverColumnAlignments = leftoverColumnAlignments.Except(tester.GridIndexes.Except([leftoverColumnAlignments[i]])).ToArray();
@@ -100,14 +102,16 @@ internal class GridAlignmentTester
     private readonly int alignmentIndex;
     private readonly int[] gridIndexes;
     private readonly int totalImageSize;
+    private readonly int threshold;
 
-    public GridAlignmentTester(double size, int alignment, int[] indexes, int totalImageSize)
+    public GridAlignmentTester(double size, int alignment, int[] indexes, int totalImageSize, int threshold)
     {
         Size = size;
         score = 0;
         alignmentIndex = alignment;
         this.indexes = indexes;
         this.totalImageSize = totalImageSize;
+        this.threshold = threshold;
 
         // Keep the position fractional and round every line separately, so that the rounding error doesn't accumulate.
         var index = new List<int>();
@@ -148,7 +152,7 @@ internal class GridAlignmentTester
         double totalWeight = 0;
         foreach (var index in gridIndexes)
         {
-            for (int offset = -2; offset <= 2; offset++)
+            for (int offset = -threshold; offset <= threshold; offset++)
             {
                 var position = index + offset;
                 if (position < 0 || position >= totalImageSize)
@@ -156,7 +160,7 @@ internal class GridAlignmentTester
                     continue;
                 }
 
-                var weight = 3 - Math.Abs(offset);
+                var weight = (threshold + 1) - Math.Abs(offset);
                 rawScore += weight * votes[position];
                 totalWeight += weight;
             }

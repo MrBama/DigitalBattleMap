@@ -1,10 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.Drawing;
 using System.Linq;
-using System.Net.Sockets;
-using System.Runtime.ConstrainedExecution;
 
 namespace DigitalBattleMap.Utilities;
 
@@ -40,11 +37,15 @@ internal class GridCandidate
 
     public int Size { get; }
 
+    public int[] Sizes => uniqueValues.ToArray();
+
     public double Score { get; private set; }
 
     public double Consistency { get; private set; }
 
     public int Observations => observations.Count;
+
+    public bool ObservedEverywhere => observations.Values.All(v => v > 0);
 
     public void Add(int value, GridCandidateSource source)
     {
@@ -91,11 +92,10 @@ internal class GridDetection(GrayBitmap bitmap, Bitmap original)
 
     private RectangleF? Detect()
     {
-        var sw = Stopwatch.StartNew();
-
         // Select a set of randomly spaced lines on the image.
         // We want to analyse 50 lines vertically and horizontally.
         var rowIndexes = GetSamplingIndexes(Bitmap.Height, 50);
+        //var rowIndexes = Enumerable.Range(1, Bitmap.Height - 2);
         var columnIndexes = GetSamplingIndexes(Bitmap.Width, 50);
 
         var rowEdges = rowIndexes.Select(r => ProcessScanLine(r, Bitmap.GetRow)).ToArray();
@@ -115,32 +115,43 @@ internal class GridDetection(GrayBitmap bitmap, Bitmap original)
         // Calculate the distances between edges
         var distances = GetEdgeDistances(rowEdgeIndexes).Concat(GetEdgeDistances(columnEdgeIndexes)).ToArray();
 
-        // Put distances in buckets to find the most occurring distances
-        var gridCandidates = GetGridCandidates(distances, 2, GridCandidate.GridCandidateSource.Distance);
-        var buckets = CreateBuckets(distances, 2);
-        buckets = buckets.Take(5).ToArray();
+        // Create candidates by combining the distances.
+        var gridCandidates = new Dictionary<int, GridCandidate>();
+        GetGridCandidates(distances, 2, gridCandidates, GridCandidate.GridCandidateSource.Distance);
 
-        // For the larges buckets, calculate the frequent occurring indexes (row or column)
-        var (rowIndexBuckets, rowMostFrequentIndexes) = FindFrequentEdgeIndexes(rowEdgeIndexes);
-        var (columnIndexBuckets, columnMostFrequentIndexes) = FindFrequentEdgeIndexes(columnEdgeIndexes);
-        //var combinedBuckets = CombineBuckets(CombineBuckets(buckets, rowIndexBuckets), columnIndexBuckets);
-        var combinedBuckets = CombineBuckets(rowIndexBuckets, columnIndexBuckets);
+        // Find the frequent occurring indexes (row or column) and apply then to the candidates.
+        var rowMostFrequentIndexes = FindFrequentEdgeIndexes(gridCandidates, rowEdgeIndexes, GridCandidate.GridCandidateSource.RowIndex);
+        var columnMostFrequentIndexes = FindFrequentEdgeIndexes(gridCandidates, columnEdgeIndexes, GridCandidate.GridCandidateSource.ColumnIndex);
+
+        // Noise can give candidates with a small size (for example 2) a large score. Only explore then further if there are no larger candidates.
+        var lowSizeFilter = gridCandidates.Any(gc => gc.Value.Size >= 10 && gc.Value.ObservedEverywhere);
+        var gridsToTest = gridCandidates.Values.Where(gc => gc.ObservedEverywhere && (!lowSizeFilter || gc.Size >= 10)).OrderByDescending(gc => gc.Score).Take(10).ToList();
 
         // Try to match edge detection findings (indexes) with the expected indexes of a grid calculated by the bucket size.
         var rowIndexesFlat = rowEdgeIndexes.SelectMany(ri => ri).ToArray();
         var columnIndexesFlat = columnEdgeIndexes.SelectMany(ci => ci).ToArray();
         var grids = new List<GridTester>();
-        foreach (var bucket in combinedBuckets)
+
+        foreach (var candidate in gridsToTest)
         {
-            var potentialSizes = bucket.Distinct().ToArray();
-            var grid = GridTester.FindBestGrid(potentialSizes, rowIndexesFlat, columnIndexesFlat, rowMostFrequentIndexes, columnMostFrequentIndexes, Bitmap.Width, Bitmap.Height);
+            var grid = GridTester.FindBestGrid(candidate.Sizes, rowIndexesFlat, columnIndexesFlat, rowMostFrequentIndexes, columnMostFrequentIndexes, Bitmap.Width, Bitmap.Height, 2);
             grids.Add(grid);
         }
 
-        // Use the grid size for the calculated grid with the most edge detection matches at expected points.
-        grids = grids.OrderByDescending(g => g.Score).ToList();
+        // Calculate if the width of the grid lines has thrown off the grid detection.
+        // For example: a grid with 200px squares, might have 5px grid lines. A grid with size 5 is equal in occurring as a grid with size 200.
+        var currentGridCount = grids.Count;
+        for (int i = 0; i < currentGridCount; i++)
+        {
+            if (GetAdjustedGridSize(grids[i].Size, grids[i].Left, out var gridSize, out var threshold))
+            {
+                var grid = GridTester.FindBestGrid([(int)gridSize], rowIndexesFlat, columnIndexesFlat, rowMostFrequentIndexes, columnMostFrequentIndexes, Bitmap.Width, Bitmap.Height, (int)threshold);
+                grids.Add(grid);
+            }
+        }
 
-        Debug.WriteLine("Elapsed: " + sw.Elapsed.TotalMilliseconds + " ms");
+        // Put the grid with the best score as the result of grid detection.
+        grids = grids.OrderByDescending(g => g.Score).ToList();
 
         var bestGrid = grids.First();
         return new RectangleF((float)bestGrid.Left, (float)bestGrid.Top, (float)bestGrid.Size, (float)bestGrid.Size);
@@ -189,9 +200,6 @@ internal class GridDetection(GrayBitmap bitmap, Bitmap original)
             {
                 kernel.RemoveRange(0, 3);
             }
-
-            //var gx = kernel.Select((v, i) => opX[i] * v).Sum();
-            //var gy = kernel.Select((v, i) => opY[i] * v).Sum();
 
             int gx = 0, gy = 0;
             for (int j = 0; j < 9; j++)
@@ -334,35 +342,9 @@ internal class GridDetection(GrayBitmap bitmap, Bitmap original)
         return distances.ToArray();
     }
 
-    private int[][] CreateBuckets(int[] values, int threshold)
+    private void GetGridCandidates(int[] values, int threshold, Dictionary<int, GridCandidate> candidates, GridCandidate.GridCandidateSource source)
     {
         var sorted = values.OrderBy(x => x).ToArray();
-
-        var buckets = new List<List<int>>();
-        var current = new List<int> { sorted[0] };
-
-        for (int i = 1; i < sorted.Length; i++)
-        {
-            if (Math.Abs(current[0] - sorted[i]) <= threshold)
-            {
-                current.Add(sorted[i]);
-            }
-            else
-            {
-                buckets.Add(current);
-                current = new List<int> { sorted[i] };
-            }
-        }
-
-        buckets.Add(current);
-
-        return buckets.Select(b => b.ToArray()).OrderByDescending(b => b.Length).ToArray();
-    }
-
-    private Dictionary<int, GridCandidate> GetGridCandidates(int[] values, int threshold, GridCandidate.GridCandidateSource source)
-    {
-        var sorted = values.OrderBy(x => x).ToArray();
-        var candidates = new Dictionary<int, GridCandidate>();
         GridCandidate? current = null;
         for (int i = 0; i < sorted.Length; i++)
         {
@@ -376,11 +358,9 @@ internal class GridDetection(GrayBitmap bitmap, Bitmap original)
                 current.Add(sorted[i], source);
             }
         }
-
-        return candidates;
     }
 
-    private (int[][] buckets, int[] mostOccurringIndexes) FindFrequentEdgeIndexes(int[][] edgeIndexes)
+    private int[] FindFrequentEdgeIndexes(Dictionary<int, GridCandidate> candidates, int[][] edgeIndexes, GridCandidate.GridCandidateSource source)
     {
         var indexFrequency = edgeIndexes.SelectMany(ei => ei).GroupBy(ei => ei).ToDictionary(k => k.Key, v => v.Count());
         var top10Percent = indexFrequency.Select(v => v.Value).OrderByDescending(v => v).Take((int)Math.Ceiling(indexFrequency.Count * 0.1d)).Average();
@@ -392,51 +372,8 @@ internal class GridDetection(GrayBitmap bitmap, Bitmap original)
             distances.Add(mostOccuringIndexes[i] - mostOccuringIndexes[i - 1]);
         }
 
-        var buckets = CreateBuckets(distances.ToArray(), 2);
-        return (buckets, mostOccuringIndexes);
-    }
-
-    private int[][] CombineBuckets(int[][] primary, int[][] secondary)
-    {
-        var buckets = new List<int[]>();
-        var secondariesAdded = new List<int>();
-
-        foreach (var bucket in primary)
-        {
-            int pmin = bucket.Min();
-            int pmax = bucket.Max();
-            bool found = false;
-
-            for (int i = 0; i < secondary.Length; i++)
-            {
-                int smin = secondary[i].Min();
-                int smax = secondary[i].Max();
-
-                if ((smin >= pmin && smin <= pmax) || (smax >= pmin && smax <= pmax))
-                {
-                    buckets.Add(bucket.Concat(secondary[i]).ToArray());
-                    secondariesAdded.Add(i);
-                    found = true;
-                    break;
-                }
-            }
-
-            if (!found)
-            {
-                buckets.Add(bucket);
-            }
-        }
-
-        if (secondariesAdded.Count != secondary.Length)
-        {
-            var missingSecondaries = Enumerable.Range(0, secondary.Length).Except(secondariesAdded).ToList();
-            foreach (var missing in missingSecondaries)
-            {
-                buckets.Add(secondary[missing]);
-            }
-        }
-
-        return buckets.ToArray();
+        GetGridCandidates(distances.ToArray(), 4, candidates, source);
+        return mostOccuringIndexes;
     }
 
     private GridCandidate GetOrCreateGridCandidate(int size, Dictionary<int, GridCandidate> candidates, int threshold)
@@ -457,5 +394,33 @@ internal class GridDetection(GrayBitmap bitmap, Bitmap original)
         var newCandidate = new GridCandidate(size);
         candidates.Add(size, newCandidate);
         return newCandidate;
+    }
+
+    private bool GetAdjustedGridSize(double size, double left, out double gridSize, out double threshold)
+    {
+        var adjustedWidth = Bitmap.Width - left;
+        var adjustedCellCount = Math.Floor(adjustedWidth / size);
+        var adjustedLineWidth = (adjustedWidth - (adjustedCellCount * size)) / adjustedCellCount;
+
+        if (Math.Floor(adjustedLineWidth) > 0d)
+        {
+            gridSize = size + adjustedLineWidth;
+            threshold = adjustedLineWidth;
+            return true;
+        }
+
+        var cellCount = Math.Floor(Bitmap.Width / size);
+        var lineWidth = (Bitmap.Width - (cellCount * size)) / cellCount;
+
+        if (Math.Floor(lineWidth) > 0d)
+        {
+            gridSize = size + lineWidth;
+            threshold = lineWidth;
+            return true;
+        }
+
+        gridSize = 0;
+        threshold = 0;
+        return false;
     }
 }
