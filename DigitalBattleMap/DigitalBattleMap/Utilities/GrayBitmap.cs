@@ -67,17 +67,6 @@ public sealed class GrayBitmap
         CalculateImageBounds();
     }
 
-    public byte GetPixel(int x, int y)
-    {
-        if ((uint)x >= Width)
-            throw new ArgumentOutOfRangeException(nameof(x));
-
-        if ((uint)y >= Height)
-            throw new ArgumentOutOfRangeException(nameof(y));
-
-        return _grayPixels[y * Width + x];
-    }
-
     public byte[] GetRow(int y)
     {
         if ((uint)y >= Height)
@@ -85,22 +74,9 @@ public sealed class GrayBitmap
 
         byte[] result = new byte[Width];
 
-        Buffer.BlockCopy(
-            _grayPixels,
-            y * Width,
-            result,
-            0,
-            Width);
+        Buffer.BlockCopy(_grayPixels, y * Width, result, 0, Width);
 
         return result;
-    }
-
-    public ReadOnlySpan<byte> GetRowSpan(int y)
-    {
-        if ((uint)y >= Height)
-            throw new ArgumentOutOfRangeException(nameof(y));
-
-        return _grayPixels.AsSpan(y * Width, Width);
     }
 
     public byte[] GetColumn(int x)
@@ -117,8 +93,6 @@ public sealed class GrayBitmap
 
         return result;
     }
-
-    public ReadOnlySpan<byte> Pixels => _grayPixels.AsSpan();
 
     private void CalculateImageBounds()
     {
