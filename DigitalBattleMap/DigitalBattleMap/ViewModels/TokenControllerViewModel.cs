@@ -151,14 +151,18 @@ public class TokenControllerViewModel : ControllerViewModelBase, ITokenLinker
 
     public void AddToken()
     {
+        List<Token> tokens;
+
         lock (_lock)
         {
-            var tokens = new List<Token>(_monsterTokens.GetTokens().Clone());
-            tokens.AddRange(_settings.CustomTokens.Clone());
+            tokens = [.. _monsterTokens.GetTokens().Clone(), .. _settings.CustomTokens.Clone()];
+        }
 
-            var selectTokenWindowViewModel = new SelectTokenWindowViewModel(tokens, _settings.TokenGroups);
-            _windowService.ShowWindowDialog<SelectTokenWindow>(selectTokenWindowViewModel);
+        var selectTokenWindowViewModel = new SelectTokenWindowViewModel(tokens, _settings.TokenGroups);
+        _windowService.ShowWindowDialog<SelectTokenWindow>(selectTokenWindowViewModel);
 
+        lock (_lock)
+        { 
             if (selectTokenWindowViewModel.AddedTokens.Count > 0)
             {
                 foreach (var (token, index) in selectTokenWindowViewModel.AddedTokens.WithIndex())
@@ -366,11 +370,8 @@ public class TokenControllerViewModel : ControllerViewModelBase, ITokenLinker
 
     public void CustomTokens()
     {
-        lock (_lock)
-        {
-            var customTokensWindowViewModel = new CustomTokensWindowViewModel(_windowService, _monsterTokens, _settings);
-            _windowService.ShowWindowDialog<CustomTokensWindow>(customTokensWindowViewModel);
-        }
+        var customTokensWindowViewModel = new CustomTokensWindowViewModel(_windowService, _monsterTokens, _settings);
+        _windowService.ShowWindowDialog<CustomTokensWindow>(customTokensWindowViewModel);
     }
 
     public override void Zoom(double zoomFactor)
