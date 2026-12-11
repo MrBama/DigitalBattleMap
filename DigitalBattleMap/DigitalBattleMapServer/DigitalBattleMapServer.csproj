@@ -9,10 +9,6 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <Content Remove="wwwroot\resources\PauseIcon.png" />
-  </ItemGroup>
-
-  <ItemGroup>
     <PackageReference Include="AutoMapper" Version="16.2.0" />
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Razor.RuntimeCompilation" Version="10.0.10" />
   </ItemGroup>
@@ -43,10 +39,6 @@
 
   <ItemGroup>
     <_ContentIncludedByDefault Remove="Views\Shared\Components\CharacterSheet\Default.cshtml" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <EmbeddedResource Include="wwwroot\resources\PauseIcon.png" />
   </ItemGroup>
 
   <ItemGroup>
