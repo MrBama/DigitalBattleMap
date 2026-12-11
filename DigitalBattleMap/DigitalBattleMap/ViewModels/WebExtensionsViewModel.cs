@@ -13,13 +13,6 @@ public class WebExtensionsViewModel : ViewModelBase
     private Dictionary<string, string> _webExtensionVersions;
     private IWebExtension _uBlockOriginWebExtension = new UBlockOriginWebExtension();
     private IWindowService _windowService;
-    private ConfirmationWindowViewModel _confirmationWindowViewModel = new ConfirmationWindowViewModel
-    {
-        IsLeftButtonVisible = false,
-        IsRightButtonVisible = false,
-        IsMiddleButtonVisible = true,
-        MiddleButtonContent = "Ok"
-    };
 
     public WebExtensionsViewModel()
     {
@@ -68,14 +61,11 @@ public class WebExtensionsViewModel : ViewModelBase
             IsUBlockOriginInstalled = true;
             InstalledOrUpdatedExtension = true;
             AddExtensionsToWebView();
-
-            _confirmationWindowViewModel.Content = $"'Successfully installed: {_uBlockOriginWebExtension.Name}";
-            _windowService.ShowWindowDialog<ConfirmationWindow>(_confirmationWindowViewModel);
+            _windowService.ShowMessageBox($"Successfully installed: {_uBlockOriginWebExtension.Name}");
         }
         else
         {
-            _confirmationWindowViewModel.Content = $"Failed to install: {_uBlockOriginWebExtension.Name}";
-            _windowService.ShowWindowDialog<ConfirmationWindow>(_confirmationWindowViewModel);
+            _windowService.ShowMessageBox($"Failed to install: {_uBlockOriginWebExtension.Name}");
         }
     }
 
@@ -90,19 +80,16 @@ public class WebExtensionsViewModel : ViewModelBase
                 IsUBlockOriginInstalled = true;
                 InstalledOrUpdatedExtension = true;
 
-                _confirmationWindowViewModel.Content = $"'Successfully updated: {_uBlockOriginWebExtension.Name}";
-                _windowService.ShowWindowDialog<ConfirmationWindow>(_confirmationWindowViewModel);
+                _windowService.ShowMessageBox($"Successfully updated: {_uBlockOriginWebExtension.Name}");
             }
             else
             {
-                _confirmationWindowViewModel.Content = $"Failed to update: {_uBlockOriginWebExtension.Name}";
-                _windowService.ShowWindowDialog<ConfirmationWindow>(_confirmationWindowViewModel);
+                _windowService.ShowMessageBox($"Failed to update: {_uBlockOriginWebExtension.Name}");
             }
         }
         else
         {
-            _confirmationWindowViewModel.Content = $"The latest version is already installed.";
-            _windowService.ShowWindowDialog<ConfirmationWindow>(_confirmationWindowViewModel);
+            _windowService.ShowMessageBox($"The latest version is already installed.");
         }
     }
 

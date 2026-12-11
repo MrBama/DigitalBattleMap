@@ -1,4 +1,6 @@
 ﻿using DigitalBattleMap.Interfaces;
+using DigitalBattleMap.ViewModels;
+using DigitalBattleMap.Views;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
@@ -42,6 +44,18 @@ public class WindowService : IWindowService
             DataContext = dataContext
         };
         window.ShowDialog();
+    }
+
+    public void ShowMessageBox(string content)
+    {
+        var confirmationWindowViewModel = new ConfirmationWindowViewModel
+        {
+            Content = content,
+            IsLeftButtonVisible = false,
+            IsRightButtonVisible = false,
+            IsMiddleButtonVisible = true
+        };
+        ShowWindowDialog<ConfirmationWindow>(confirmationWindowViewModel);
     }
 
     public bool ShowOpenFileDialog(out string path, string filter)

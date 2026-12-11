@@ -38,14 +38,7 @@ public class ApplicationUpdater
         }
         else
         {
-            var confirmationWindowViewModel = new ConfirmationWindowViewModel
-            {
-                Content = "The latest version is already installed!",
-                IsLeftButtonVisible = false,
-                IsRightButtonVisible = false,
-                IsMiddleButtonVisible = true
-            };
-            _windowService.ShowWindowDialog<ConfirmationWindow>(confirmationWindowViewModel);
+            _windowService.ShowMessageBox("The latest version is already installed!");
         }
     }
 

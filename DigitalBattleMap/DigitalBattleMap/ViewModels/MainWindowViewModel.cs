@@ -219,14 +219,7 @@ public class MainWindowViewModel : ViewModelBase, IMapSize
 
     public void UpdateSuccessful()
     {
-        var confirmationWindowViewModel = new ConfirmationWindowViewModel
-        {
-            Content = "Update successful!",
-            IsLeftButtonVisible = false,
-            IsRightButtonVisible = false,
-            IsMiddleButtonVisible = true
-        };
-        _windowService.ShowWindowDialog<ConfirmationWindow>(confirmationWindowViewModel);
+        _windowService.ShowMessageBox("Update successful!");
 
         if (IO.Directory.Exists(Constants.UpdateDirectoryPath))
         {
