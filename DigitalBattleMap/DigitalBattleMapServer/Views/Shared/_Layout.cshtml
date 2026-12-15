@@ -1,40 +1,85 @@
 ﻿@using Microsoft.AspNetCore.Mvc.TagHelpers
-
+@using DigitalBattleMapServer.Application
+@inject IState<Settings> SettingsState
+@{
+    var userSettings = SettingsState.Get();
+    var themePref = Appearance.NormalizeTheme(userSettings?.Theme);
+    var accent = Appearance.NormalizeAccent(userSettings?.Accent);
+    var darkText = Appearance.NeedsDarkText(accent);
+    var resolvedTheme = themePref == "light" ? "light" : "dark";
+}
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en"
+      data-theme-pref="@themePref"
+      data-theme="@resolvedTheme"
+      data-on-accent="@(darkText ? "dark" : "light")"
+      style="--accent: @accent; --on-accent: @(darkText ? "#111318" : "#ffffff");">
     <head>
         <meta charset="utf-8"/>
-        <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-        <title>@ViewData["Title"] - DigitalBattleMapServer</title>
-        <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css"/>
-        <link rel="stylesheet" href="~/css/site.css" asp-append-version="true"/>
-        <link rel="stylesheet" href="~/lib/tagify/tagify.min.css" />
-        
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+        <meta name="theme-color" content="@(resolvedTheme == "light" ? "#f6f7f9" : "#0a0c10")"/>
+        <title>@(ViewData["Title"] != null ? $"{ViewData["Title"]} · Battle Map" : "Battle Map")</title>
+
+        @* Resolves the "system" theme before first paint and powers the live preview on the settings page *@
+        <script>
+            window.Appearance = (function () {
+                var root = document.documentElement;
+                var prefersLight = window.matchMedia("(prefers-color-scheme: light)");
+
+                function resolve() {
+                    var pref = root.getAttribute("data-theme-pref");
+                    var theme = pref === "system" ? (prefersLight.matches ? "light" : "dark") : pref;
+                    root.setAttribute("data-theme", theme);
+                    var meta = document.querySelector('meta[name="theme-color"]');
+                    if (meta) meta.content = theme === "light" ? "#f6f7f9" : "#0a0c10";
+                }
+
+                // Keep in sync with Appearance.NeedsDarkText()
+                function needsDarkText(hex) {
+                    function channel(i) {
+                        var c = parseInt(hex.substr(i, 2), 16) / 255;
+                        return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+                    }
+                    return 0.2126 * channel(1) + 0.7152 * channel(3) + 0.0722 * channel(5) > 0.3;
+                }
+
+                function setTheme(pref) {
+                    root.setAttribute("data-theme-pref", pref);
+                    resolve();
+                }
+
+                function setAccent(hex) {
+                    if (!/^#[0-9a-fA-F]{6}$/.test(hex)) return;
+                    var dark = needsDarkText(hex);
+                    root.style.setProperty("--accent", hex);
+                    root.style.setProperty("--on-accent", dark ? "#111318" : "#ffffff");
+                    root.setAttribute("data-on-accent", dark ? "dark" : "light");
+                }
+
+                if (prefersLight.addEventListener) prefersLight.addEventListener("change", resolve);
+                resolve();
+
+                return { setTheme: setTheme, setAccent: setAccent };
+            })();
+        </script>
+
         <environment include="Development">
             <link rel="stylesheet" href="~/lib/font-awesome/css/font-awesome.css" />
         </environment>
         <environment exclude="Development">
             <link rel="stylesheet" href="~/lib/font-awesome/css/font-awesome.min.css" />
         </environment>
-        
+        <link rel="stylesheet" href="~/css/site.css" asp-append-version="true"/>
+
         <script src="~/lib/jquery/dist/jquery.min.js"></script>
-        <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
-
-        <script src="~/lib/tagify/tagify.js"></script>
-        <script src="~/lib/tagify/jQuery.tagify.min.js"></script>
-        
     </head>
-    <body>
-        <header>
-            @await Component.InvokeAsync(nameof(Menu))
-        </header>
-        <div class="container-fluid">
-            <main role="main" class="pb-3">
-                @RenderBody()
-            </main>
-        </div>
+    @* ontouchstart enables :active feedback on iOS Safari *@
+    <body class="@ViewData["PageClass"]" ontouchstart="">
+        @await Component.InvokeAsync(nameof(Menu))
 
-
+        <main role="main" class="app-main">
+            @RenderBody()
+        </main>
 
         @await RenderSectionAsync("Scripts", required: false)
 

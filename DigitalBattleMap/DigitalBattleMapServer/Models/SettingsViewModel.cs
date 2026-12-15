@@ -1,4 +1,5 @@
 ﻿using DigitalBattleMap.Common;
+using DigitalBattleMapServer.Application;
 using DigitalBattleMapServer.Properties;
 using System.ComponentModel.DataAnnotations;
 
@@ -14,4 +15,8 @@ public class SettingsViewModel
 
     [Display(Name = "ConditionVersion", ResourceType = typeof(Resources))]
     public string ConditionVersion { get; set; } = "5.5e";
+
+    public string Theme { get; set; } = Appearance.DefaultTheme;
+
+    public string Accent { get; set; } = Appearance.DefaultAccent;
 }
