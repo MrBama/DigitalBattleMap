@@ -6,7 +6,6 @@ const tokensUrl = "/Map/Get?layer=Tokens";
 const defaultMapSizeX = 1920;
 const defaultMapSizeY = 1080;
 
-let controlsPositionLeft = true;
 let mousePressTimer = null;
 
 const connectionMap = new signalR.HubConnectionBuilder()
@@ -78,22 +77,22 @@ connectionMap.on("UpdatePauseStatus", function (isPaused) {
 
 connectionMap.on("EnablePing", function (x, y) {
     var rectBackground = document.getElementById("backgroundImage").getBoundingClientRect();
-    if (rectBackground.top == rectBackground.bottom) {
+    if (rectBackground.top == rectBackground.bottom || document.getElementById("backgroundImage").style.visibility === "hidden") {
         console.log('There is no map yet');
         return;
     }
 
-    // Show animation first otherwise getBoundingClientRect() returns 0,0,0,0
-    $('#pingAnimation').show();
-    var rectAnimation = document.getElementById("pingAnimation").getBoundingClientRect();
-    
-    var mappedX = map(x, 0, defaultMapSizeX, 0, rectBackground.right - rectBackground.left);
-    var mappedY = map(y, 0, defaultMapSizeY, 0, rectBackground.bottom - rectBackground.top);
-    var animationSizeX = rectAnimation.right - rectAnimation.left;
-    var animationSizeY = rectAnimation.bottom - rectAnimation.top;
+    // Position in % of the map, so the ping stays put when the window resizes.
+    // The ping centers itself on that point (see .map-ping in site.css).
+    var ping = document.getElementById("pingAnimation");
+    ping.style.left = map(x, 0, defaultMapSizeX, 0, 100) + "%";
+    ping.style.top = map(y, 0, defaultMapSizeY, 0, 100) + "%";
 
-    document.getElementById("pingAnimation").style.left = mappedX - (animationSizeX / 2) + "px";  
-    document.getElementById("pingAnimation").style.top = mappedY - (animationSizeY / 2) + "px";  
+    // Restart the pop-in animation, also when a new ping replaces a visible one
+    ping.classList.remove("is-active");
+    $('#pingAnimation').show();
+    void ping.offsetWidth;
+    ping.classList.add("is-active");
 });
 
 connectionMap.on("DisablePing", function () {
@@ -119,11 +118,142 @@ async function start() {
 };
 
 $(document).on('fullscreenchange', function () {
-    if (document.fullscreenElement == null) {
+    var isFullscreen = document.fullscreenElement != null;
+    $('#btnFullscreen i').toggleClass('fa-expand', !isFullscreen).toggleClass('fa-compress', isFullscreen);
+    $('#btnFullscreen .btn-label').text(isFullscreen ? 'Exit fullscreen' : 'Fullscreen');
+
+    if (!isFullscreen) {
         $('#btnContainer').appendTo('#mapView');
         $('#controlsOverlay').appendTo('#mapView');
     }
+
+    // The overlay's parent changed size: keep it on screen
+    ControlsLayout.restore();
 });
+
+$(window).on('resize', function () {
+    ControlsLayout.restore();
+});
+
+/*
+ * Draggable + resizable controls overlay. Position and size are kept per device in localStorage.
+ */
+const ControlsLayout = (() => {
+    const storageKey = "dbm.controlsLayout";
+    const margin = 8;
+    const minWidth = 280;
+    const minHeight = 220;
+
+    let overlay;
+    let layout = null; // { left, top, width?, height? } in px, relative to the overlay's parent
+
+    const load = () => {
+        try { return JSON.parse(localStorage.getItem(storageKey)); } catch (e) { return null; }
+    };
+
+    const save = () => {
+        try { localStorage.setItem(storageKey, JSON.stringify(layout)); } catch (e) { /* private mode */ }
+    };
+
+    const parentSize = () => {
+        const parent = overlay.parentElement;
+        return { width: parent.clientWidth, height: parent.clientHeight };
+    };
+
+    // Position relative to the parent, as currently rendered
+    const currentRect = () => {
+        const parentRect = overlay.parentElement.getBoundingClientRect();
+        const rect = overlay.getBoundingClientRect();
+        return { left: rect.left - parentRect.left, top: rect.top - parentRect.top, width: rect.width, height: rect.height };
+    };
+
+    const apply = () => {
+        if (!layout || !overlay.classList.contains("is-open")) return;
+
+        const parent = parentSize();
+        const maxWidth = Math.max(minWidth, parent.width - margin * 2);
+        const maxHeight = Math.max(minHeight, parent.height - margin * 2);
+
+        if (layout.width) {
+            layout.width = Math.min(Math.max(layout.width, minWidth), maxWidth);
+            overlay.style.width = layout.width + "px";
+        }
+        if (layout.height) {
+            layout.height = Math.min(Math.max(layout.height, minHeight), maxHeight);
+            overlay.style.height = layout.height + "px";
+            overlay.style.maxHeight = "none";
+        }
+
+        const width = overlay.offsetWidth;
+        const height = overlay.offsetHeight;
+        layout.left = Math.min(Math.max(layout.left, margin), Math.max(margin, parent.width - width - margin));
+        layout.top = Math.min(Math.max(layout.top, margin), Math.max(margin, parent.height - height - margin));
+
+        overlay.style.left = layout.left + "px";
+        overlay.style.top = layout.top + "px";
+        overlay.style.right = "auto";
+    };
+
+    const reset = () => {
+        layout = null;
+        try { localStorage.removeItem(storageKey); } catch (e) { /* ignore */ }
+        ["left", "top", "right", "width", "height", "maxHeight"].forEach(p => overlay.style[p] = "");
+    };
+
+    // Shared pointer-drag plumbing for the handle and the resize grip
+    const onDrag = (element, start, move) => {
+        element.addEventListener("pointerdown", (e) => {
+            if (e.button !== 0 || e.target.closest("button")) return;
+            e.preventDefault();
+
+            const origin = { x: e.clientX, y: e.clientY, ...currentRect() };
+            layout = layout || {};
+            start(origin);
+            try { element.setPointerCapture(e.pointerId); } catch (err) { /* pointer already gone */ }
+            overlay.classList.add("is-dragging");
+
+            const handleMove = (ev) => {
+                move(origin, ev.clientX - origin.x, ev.clientY - origin.y);
+                apply();
+            };
+            const handleUp = () => {
+                element.removeEventListener("pointermove", handleMove);
+                element.removeEventListener("pointerup", handleUp);
+                element.removeEventListener("pointercancel", handleUp);
+                overlay.classList.remove("is-dragging");
+                save();
+                syncConditionPanelPosition();
+            };
+
+            element.addEventListener("pointermove", handleMove);
+            element.addEventListener("pointerup", handleUp);
+            element.addEventListener("pointercancel", handleUp);
+        });
+    };
+
+    const init = () => {
+        overlay = document.getElementById("controlsOverlay");
+        layout = load();
+
+        onDrag(document.getElementById("controlsHandle"),
+            (origin) => { layout.left = origin.left; layout.top = origin.top; },
+            (origin, dx, dy) => { layout.left = origin.left + dx; layout.top = origin.top + dy; });
+
+        onDrag(document.getElementById("controlsResize"),
+            (origin) => { layout.left = origin.left; layout.top = origin.top; },
+            (origin, dx, dy) => { layout.width = origin.width + dx; layout.height = origin.height + dy; });
+    };
+
+    return {
+        init,
+        reset,
+        restore: () => { if (overlay) apply(); },
+        isOnRightHalf: () => {
+            const rect = currentRect();
+            return rect.left + rect.width / 2 > parentSize().width / 2;
+        }
+    };
+})();
 
 start();
 
@@ -151,38 +281,31 @@ $(document).ready(function () {
     });
 
     $("#btnControls").click(function () {
-        $('#controlsOverlay').toggle();
-        
+        $('#controlsOverlay').toggleClass('is-open');
+        $('#btnControls').toggleClass('is-active', $('#controlsOverlay').hasClass('is-open'));
+        ControlsLayout.restore();
+
         // Sync condition panel position when controls are shown
         if ($('#controlsOverlay').is(':visible')) {
             syncConditionPanelPosition();
         }
     });
 
-    $("#btnMoveControls").click(function () {
-        if (controlsPositionLeft) {
-            // Moving controls to LEFT
-            $('.controls-overlay').css('left', '0');
-            $('.controls-overlay').css('right', '');
-            $('.controls-position-buttons').css('justify-content', 'start');
-            document.getElementById("btnMoveControls").className = "btn btn-secondary fa fa-caret-right";
-            
-            // Move condition panel to RIGHT (default position)
-            $('#conditionInfoPanel').removeClass('shift-left');
-        }
-        else {
-            // Moving controls to RIGHT
-            $('.controls-overlay').css('left', '');
-            $('.controls-overlay').css('right', '0');
-            $('.controls-position-buttons').css('justify-content', 'end');
-            document.getElementById("btnMoveControls").className = "btn btn-secondary fa fa-caret-left";
-            
-            // Move condition panel to LEFT to avoid overlap
-            $('#conditionInfoPanel').addClass('shift-left');
-        }
-
-        controlsPositionLeft = !controlsPositionLeft;
+    $("#btnCloseControls").click(function () {
+        $('#btnControls').click();
     });
+
+    $("#btnResetControls").click(function () {
+        ControlsLayout.reset();
+        syncConditionPanelPosition();
+    });
+
+    // Clicks on the controls must never start a ping (in fullscreen the overlay lives inside the map container)
+    $('#controlsOverlay').on('mousedown', function (e) {
+        e.stopPropagation();
+    });
+
+    ControlsLayout.init();
 
     $(document).on("keypress", function (e) {
         if (document.fullscreenElement != null && e.which == 104) {
@@ -198,7 +321,7 @@ $(document).ready(function () {
         var rectBackground = document.getElementById("backgroundImage").getBoundingClientRect();
         var rectControls = document.getElementById("controlsBody").getBoundingClientRect();
 
-        if (rectBackground.top == rectBackground.bottom) {
+        if (rectBackground.top == rectBackground.bottom || document.getElementById("backgroundImage").style.visibility === "hidden") {
             console.log('There is no map yet');
             return;
         }
@@ -238,7 +361,7 @@ function syncConditionPanelPosition() {
     // Check if controls overlay is visible and positioned on the right
     var controlsOverlay = $('.controls-overlay');
     var isVisible = controlsOverlay.is(':visible');
-    var isPositionedRight = controlsOverlay.css('right') !== 'auto' && controlsOverlay.css('right') !== '';
+    var isPositionedRight = isVisible && ControlsLayout.isOnRightHalf();
     
     if (isVisible && isPositionedRight) {
         // Controls are on the right, move condition panel to left

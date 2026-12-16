@@ -1,32 +1,142 @@
 ﻿@using DigitalBattleMapServer.Application
 @model SettingsViewModel
+@{
+    ViewData["Title"] = "Settings";
+    var accent = Appearance.NormalizeAccent(Model.Accent);
+    var theme = Appearance.NormalizeTheme(Model.Theme);
+    var isCustomAccent = !Appearance.IsPreset(accent);
+}
 
-<link rel="stylesheet" href="~/css/settings.css" />
+<link rel="stylesheet" href="~/lib/coloris/dist/coloris.min.css" />
 
-<div class="settings-container">
-    <div class="settings-card">
-        <h2>Settings</h2>
-        
-        <form asp-controller="Settings" asp-action="Save">
-            <div class="settings-form-group">
-                <label asp-for="Name" class="control-label"></label>
-                <input asp-for="Name" class="form-control" placeholder="Enter your name" />
-                <span asp-validation-for="Name" class="text-danger"></span>
-            </div>
-
-            <div class="settings-form-group">
-                <label asp-for="ConditionVersion" class="control-label"></label>
-                <select asp-for="ConditionVersion" class="form-control">
-                    <option value="5e">5e (2014)</option>
-                    <option value="5.5e">5.5e (2024)</option>
-                </select>
-                <small class="form-text text-muted">Select which D&D version to use for condition information</small>
-                <span asp-validation-for="ConditionVersion" class="text-danger"></span>
-            </div>
-
-            <div class="settings-form-actions">
-                <button class="btn btn-primary" type="submit">Save Settings</button>
-            </div>
-        </form>
+<div class="settings-page">
+    <div class="page-head">
+        <h1 class="page-title">Settings</h1>
+        <p class="page-subtitle">Stored on this device only.</p>
     </div>
+
+    <form asp-controller="Settings" asp-action="Save" id="settingsForm">
+        @* Not edited here, but must survive a save *@
+        <input type="hidden" asp-for="Orientation" />
+
+        @* ---------- Game ---------- *@
+        <section class="surface settings-card" aria-labelledby="gameTitle">
+            <header class="settings-section-head">
+                <span class="settings-section-icon"><i class="fa fa-users" aria-hidden="true"></i></span>
+                <div>
+                    <h2 class="settings-section-title" id="gameTitle">Game</h2>
+                    <p class="settings-section-text">Links this device to you and your characters.</p>
+                </div>
+            </header>
+
+            <div class="field">
+                <label asp-for="Name" class="field-label"></label>
+                <input asp-for="Name" class="input" placeholder="Your name" autocomplete="nickname" autocapitalize="words" />
+                <span class="field-hint">Use the name the DM has for you in the campaign. That's how your characters are found.</span>
+                <span asp-validation-for="Name" class="field-error"></span>
+            </div>
+
+            <fieldset class="field">
+                <legend class="field-label">Rules for condition info</legend>
+                <div class="choice-group">
+                    <label class="choice">
+                        <input type="radio" asp-for="ConditionVersion" value="5e" />
+                        <span class="choice-body">
+                            <span class="choice-title">5e</span>
+                            <span class="choice-meta">2014 rules</span>
+                        </span>
+                    </label>
+                    <label class="choice">
+                        <input type="radio" asp-for="ConditionVersion" value="5.5e" />
+                        <span class="choice-body">
+                            <span class="choice-title">5.5e</span>
+                            <span class="choice-meta">2024 rules</span>
+                        </span>
+                    </label>
+                </div>
+                <span asp-validation-for="ConditionVersion" class="field-error"></span>
+            </fieldset>
+        </section>
+
+        @* ---------- Appearance ---------- *@
+        <section class="surface settings-card" aria-labelledby="appearanceTitle">
+            <header class="settings-section-head">
+                <span class="settings-section-icon"><i class="fa fa-paint-brush" aria-hidden="true"></i></span>
+                <div>
+                    <h2 class="settings-section-title" id="appearanceTitle">Appearance</h2>
+                    <p class="settings-section-text">How this website looks. Doesn't change anything in the game.</p>
+                </div>
+            </header>
+
+            <fieldset class="field">
+                <legend class="field-label">Theme</legend>
+                <div class="choice-group choice-group-3">
+                    @foreach (var (value, label) in Appearance.Themes)
+                    {
+                        <label class="choice">
+                            <input type="radio" name="Theme" value="@value" checked="@(theme == value)" data-theme-option />
+                            <span class="choice-body choice-body-theme">
+                                <span class="theme-preview theme-preview-@value" aria-hidden="true">
+                                    <span class="theme-preview-bar"></span>
+                                    <span class="theme-preview-dot"></span>
+                                    <span class="theme-preview-tile"></span>
+                                    <span class="theme-preview-tile"></span>
+                                </span>
+                                <span class="choice-title">@label</span>
+                            </span>
+                        </label>
+                    }
+                </div>
+            </fieldset>
+
+            <fieldset class="field">
+                <legend class="field-label">Accent color</legend>
+                <div class="swatch-group">
+                    @foreach (var (hex, label) in Appearance.Accents)
+                    {
+                        <label class="swatch" title="@label">
+                            <input type="radio" name="Accent" value="@hex" checked="@(accent == hex)" data-accent-option />
+                            <span class="swatch-color" style="--swatch: @hex"></span>
+                            <span class="swatch-label">@label</span>
+                        </label>
+                    }
+                    <label class="swatch swatch-custom" title="Custom">
+                        <input type="radio" name="Accent" value="@accent" checked="@isCustomAccent" id="accentCustomOption" data-accent-option />
+                        <span class="swatch-color @(isCustomAccent ? "has-color" : "")" id="accentCustomPreview" style="--swatch: @accent">
+                            <i class="fa fa-eyedropper" aria-hidden="true"></i>
+                        </span>
+                        <span class="swatch-label">Custom</span>
+                    </label>
+                </div>
+
+                <div class="custom-accent-panel" id="customAccentPanel" @(isCustomAccent ? "" : "hidden")>
+                    <div id="customAccentPicker" class="custom-accent-picker" data-initial="@accent"></div>
+                    <p class="field-hint">Drag to pick any color. Text on top of it switches to dark automatically when the color is light.</p>
+                </div>
+            </fieldset>
+
+            <div class="field">
+                <span class="field-label">Preview</span>
+                <div class="appearance-preview" aria-hidden="true">
+                    <span class="btn btn-condition is-active" tabindex="-1">
+                        <img class="img-condition" src="~/ConditionIcons/Blessed.png" alt="" />
+                        <span class="span-condition">Active</span>
+                    </span>
+                    <span class="btn btn-condition" tabindex="-1">
+                        <img class="img-condition" src="~/ConditionIcons/Prone.png" alt="" />
+                        <span class="span-condition">Inactive</span>
+                    </span>
+                </div>
+            </div>
+        </section>
+
+        <div class="settings-actions">
+            <button class="btn btn-primary btn-save" type="submit">
+                <i class="fa fa-check" aria-hidden="true"></i> Save settings
+            </button>
+        </div>
+    </form>
 </div>
+
+<script src="~/lib/coloris/dist/umd/coloris.min.js"></script>
+<script src="~/js/settings.js" asp-append-version="true"></script>

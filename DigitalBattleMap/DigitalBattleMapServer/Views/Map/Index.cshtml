@@ -1,23 +1,56 @@
-﻿<div id="mapView" class="map-view">
-    <div id="mapContainer" class="container map-container">
-        <img class="img-fluid map-image backdrop"/>
-        <img id="backgroundImage" class="img-fluid map-image" src="/Map/Get?layer=Background" alt=""/>
-        <img id="gridAndStrokesImage" class="img-fluid map-image" src="/Map/Get?layer=GridAndStrokes" alt=""/>
-        <img id="tokenImage" class="img-fluid map-image" src="/Map/Get?layer=Tokens" alt=""/>
-        <img id="pauseImage" class="img-fluid pause-image" src="/resources/PauseIcon.png" alt="" style="display: none;" />
-        <img id="pingAnimation" class="img-fluid ping-gif" src="/resources/Ping.gif" alt="" style="display: none;" />
+﻿@{
+    ViewData["Title"] = "Map";
+    ViewData["PageClass"] = "page-map";
+}
+<div id="mapView" class="map-view">
+    <div id="mapContainer" class="map-container">
+        <div class="map-stage">
+            <div class="map-empty">
+                <span class="map-empty-pulse"></span>
+                <span class="map-empty-title">Waiting for the map</span>
+                <span>It shows up here as soon as the DM puts one on the table.</span>
+            </div>
+            <img id="backgroundImage" class="map-image" src="/Map/Get?layer=Background" alt="" onload="this.style.visibility=''" onerror="this.style.visibility='hidden'"/>
+            <img id="gridAndStrokesImage" class="map-image" src="/Map/Get?layer=GridAndStrokes" alt="" onload="this.style.visibility=''" onerror="this.style.visibility='hidden'"/>
+            <img id="tokenImage" class="map-image" src="/Map/Get?layer=Tokens" alt="" onload="this.style.visibility=''" onerror="this.style.visibility='hidden'"/>
+            <div id="pauseImage" class="pause-image" style="display: none;">
+                <span class="pause-image-icon"><i class="fa fa-pause" aria-hidden="true"></i></span>
+                <span class="pause-image-label">Paused</span>
+            </div>
+            <div id="pingAnimation" class="map-ping" style="display: none;" aria-hidden="true">
+                <span class="map-ping-halo"></span>
+                <span class="map-ping-ripple"></span>
+                <span class="map-ping-ripple"></span>
+                <span class="map-ping-ripple"></span>
+                <span class="map-ping-core"></span>
+            </div>
+        </div>
     </div>
 
     <div id="btnContainer" class="map-buttons-container">
-        <input id="btnControls" class="btn btn-secondary" type="button" value="Controls" />
-        <input id="btnFullscreen" class="btn btn-secondary" type="button" value="Fullscreen" />
+        <button id="btnControls" class="btn btn-glass" type="button" aria-label="Controls">
+            <i class="fa fa-arrows" aria-hidden="true"></i><span class="btn-label">Controls</span>
+        </button>
+        <button id="btnFullscreen" class="btn btn-glass" type="button" aria-label="Fullscreen">
+            <i class="fa fa-expand" aria-hidden="true"></i><span class="btn-label">Fullscreen</span>
+        </button>
     </div>
 
     <div id="controlsOverlay" class="controls-overlay">
-        <div class="controls-position-buttons">
-            <button id="btnMoveControls" class="btn btn-secondary fa fa-caret-left"/>
+        <div class="controls-handle" id="controlsHandle" title="Drag to move">
+            <span class="controls-grip" aria-hidden="true"></span>
+            <span class="eyebrow">Controls</span>
+            <span class="controls-handle-actions">
+                <button id="btnResetControls" class="icon-btn" type="button" title="Reset position and size" aria-label="Reset position and size">
+                    <i class="fa fa-undo" aria-hidden="true"></i>
+                </button>
+                <button id="btnCloseControls" class="icon-btn" type="button" title="Hide controls" aria-label="Hide controls">
+                    <i class="fa fa-times" aria-hidden="true"></i>
+                </button>
+            </span>
         </div>
-        <div id="controlsBody"/>
+        <div id="controlsBody"></div>
+        <div class="controls-resize" id="controlsResize" title="Drag to resize" aria-hidden="true"></div>
     </div>
 </div>
 

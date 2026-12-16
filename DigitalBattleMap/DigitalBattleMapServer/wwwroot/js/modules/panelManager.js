@@ -1,20 +1,20 @@
 const PanelManager = (() => {
+    const getPanel = () => document.getElementById("conditionInfoPanel");
+
     const setButtonActiveState = (isActive) => {
         const btn = document.getElementById("btnOpenConditionInfo");
-        if (isActive) {
-            btn.classList.add("active");
-        } else {
-            btn.classList.remove("active");
-        }
+        btn.classList.toggle("active", isActive);
     };
 
+    const isOpen = () => getPanel().classList.contains("is-open");
+
     const showConditionPanel = () => {
-        document.getElementById("conditionInfoPanel").style.display = "block";
+        getPanel().classList.add("is-open");
         setButtonActiveState(true);
     };
 
     const hideConditionPanel = () => {
-        document.getElementById("conditionInfoPanel").style.display = "none";
+        getPanel().classList.remove("is-open");
         setButtonActiveState(false);
     };
 
@@ -24,8 +24,7 @@ const PanelManager = (() => {
         });
 
         document.getElementById("btnOpenConditionInfo").addEventListener("click", () => {
-            const conditionPanel = document.getElementById("conditionInfoPanel");
-            if (conditionPanel.style.display === "none" || conditionPanel.style.display === "") {
+            if (!isOpen()) {
                 ConditionManager.reloadActiveConditions();
                 showConditionPanel();
             } else {
