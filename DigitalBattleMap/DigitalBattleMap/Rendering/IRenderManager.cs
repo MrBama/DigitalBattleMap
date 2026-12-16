@@ -1,8 +1,12 @@
+using System;
+using System.Windows;
 using DigitalBattleMap.DataClasses;
 
 namespace DigitalBattleMap.Rendering;
 
 public interface IRenderManager
 {
-    CommandList Render(ViewType viewType);
+    event EventHandler OnInvalidated;
+
+    CommandList Render(Size viewport, ViewType viewType);
 }

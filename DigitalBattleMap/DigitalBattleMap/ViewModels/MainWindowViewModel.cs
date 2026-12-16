@@ -1,6 +1,7 @@
 ﻿using DigitalBattleMap.Common;
 using DigitalBattleMap.DataClasses;
 using DigitalBattleMap.Interfaces;
+using DigitalBattleMap.Rendering;
 using DigitalBattleMap.Utilities;
 using DigitalBattleMap.Views;
 using System;
@@ -13,9 +14,11 @@ using System.Timers;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media.Imaging;
+using System.Windows.Threading;
 using Application = System.Windows.Application;
 using ArrowDirection = DigitalBattleMap.DataClasses.ArrowDirection;
 using KeyEventArgs = System.Windows.Input.KeyEventArgs;
+using Size = System.Windows.Size;
 
 namespace DigitalBattleMap.ViewModels;
 
@@ -32,11 +35,14 @@ public class MainWindowViewModel : ViewModelBase, IMapSize
     private Timer _autoSaveTimer;
     private Timer _pingTimer;
     private MouseCanvasViewModel _mouseCanvas = new();
+    private IRenderManager _renderManager;
+    private bool _renderPending;
 
     public MainWindowViewModel(IWindowService windowService)
     {
         _windowService = windowService;
         Initialize();
+        Render();
         OpenMapWindow();
         _applicationUpdater!.CheckForUpdatesInBackground();
     }
@@ -81,6 +87,7 @@ public class MainWindowViewModel : ViewModelBase, IMapSize
     public System.Windows.Media.Brush CropColor { get => Get<System.Windows.Media.Brush>(); set => Set(value); }
     public CommandHistory<ZoomAndMoveCommand> ZoomAndMoveHistory { get; set; } = new(30);
     public MouseCanvasViewModel MouseCanvas { get => Get<MouseCanvasViewModel>(); set => Set(value); }
+    public CommandList RenderCommandList { get => Get<CommandList>(); set => Set(value); }
 
     public CampaignControllerViewModel CampaignController { get; set; }
     public BackgroundControllerViewModel BackgroundController { get; set; }
@@ -174,6 +181,9 @@ public class MainWindowViewModel : ViewModelBase, IMapSize
         DrawingController = new DrawingControllerViewModel(this, TokenController);
         DrawingController.OnZoomAndEnhance += OnZoomAndEnhance;
         DrawingController.OnDrawingShapesUpdated += DrawingShapesUpdated;
+
+        _renderManager = new RenderManager(BackgroundController);
+        _renderManager.OnInvalidated += RenderInvalidated;
 
         // settings
         HideDungeonMasterFeatures = _settings.HideDungeonMasterFeatures;
@@ -301,6 +311,24 @@ public class MainWindowViewModel : ViewModelBase, IMapSize
     private void TokenBitmapUpdated(object? sender, EventArgs e)
     {
         UpdateMap(DrawLayer.Tokens);
+    }
+
+    private void RenderInvalidated(object? sender, EventArgs e)
+    {
+        if (_renderPending)
+            return;
+
+        _renderPending = true;
+        Application.Current.Dispatcher.BeginInvoke(() =>
+        {
+            _renderPending = false;
+            Render();
+        }, DispatcherPriority.Render);
+    }
+
+    private void Render()
+    {
+        RenderCommandList = _renderManager.Render(new Size(RenderCanvas.CanvasWidth, RenderCanvas.CanvasHeight), ViewType.DungeonMaster);
     }
 
     public void OpenMapWindow()
@@ -559,11 +587,17 @@ public class MainWindowViewModel : ViewModelBase, IMapSize
     {
         _autoSaveTimer.Stop();
         var saveFile = new SaveFile();
-        saveFile.CanvasSize = GetCanvasSize();
-        BackgroundController.AddToSaveFile(saveFile);
-        DrawingController.AddToSaveFile(saveFile);
-        TokenController.AddToSaveFile(saveFile);
-        FogController.AddToSaveFile(saveFile);
+
+        // TODO: Quick dirty fix to prevent a collision where two threads touch a bitmap
+        Application.Current.Dispatcher.Invoke(() =>
+        {
+            saveFile.CanvasSize = GetCanvasSize();
+            BackgroundController.AddToSaveFile(saveFile);
+            DrawingController.AddToSaveFile(saveFile);
+            TokenController.AddToSaveFile(saveFile);
+            FogController.AddToSaveFile(saveFile);
+        });
+
         saveFile.AutoSave();
         _autoSaveTimer.Start();
     }

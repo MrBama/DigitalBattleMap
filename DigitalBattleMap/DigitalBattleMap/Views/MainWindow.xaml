@@ -175,7 +175,7 @@
                                         <i:InvokeCommandAction Command="{Binding CanvasSizeChangedCommand}" PassEventArgsToCommand="True"/>
                                     </i:EventTrigger>
                                 </i:Interaction.Triggers>
-                                <rendering:RenderCanvas x:Name="RendererCanvas"/>
+                                <rendering:RenderCanvas x:Name="RendererCanvas" CommandList="{Binding RenderCommandList}"/>
                             </Viewbox>
                         </Border>
                     </TabItem>

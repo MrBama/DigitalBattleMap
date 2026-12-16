@@ -8,11 +8,12 @@ using System.Drawing;
 using System.IO;
 using System.Reflection;
 using System.Windows.Input;
+using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
 namespace DigitalBattleMap.ViewModels;
 
-public class BackgroundControllerViewModel : ControllerViewModelBase
+public class BackgroundControllerViewModel : ControllerViewModelBase, IBackgroundSource
 {
     private Bitmap _backgroundBitmap;
     private Bitmap _gmOverlayBitmap;
@@ -80,6 +81,9 @@ public class BackgroundControllerViewModel : ControllerViewModelBase
     public event EventHandler OnBackgroundUpdated;
     public event EventHandler<GridSizeChangedEventArgs> OnGridSizeChanged;
     public event EventHandler<ZoomAndEnhanceEventArgs> OnZoomAndEnhance;
+    public event EventHandler? OnChanged;
+
+    public ImageSource? Image { get; private set; }
 
     public bool IsBackgroundEditingAllowed { get => HasOpenedBackground; }
     public bool HasOpenedBackground { get => Get<bool>(); set => Set(value); }
@@ -187,6 +191,7 @@ public class BackgroundControllerViewModel : ControllerViewModelBase
         GridSizeChanged();
 
         _fullBackgroundBitmap = null;
+        UpdateImage();
         _gmOverlayBitmap = null;
         _area = new Rectangle(0, 0, _mapSize.Width, _mapSize.Height);
         BackgroundBitmap = BitmapTools.CreateEmptyBitmap();
@@ -279,6 +284,7 @@ public class BackgroundControllerViewModel : ControllerViewModelBase
         if (saveFile.FullBackground != null)
         {
             _fullBackgroundBitmap = saveFile.FullBackground;
+            UpdateImage();
             _area = saveFile.BackgroundArea;
             HasOpenedBackground = true;
         }
@@ -324,6 +330,7 @@ public class BackgroundControllerViewModel : ControllerViewModelBase
     private void OpenBackground(Bitmap bitmap)
     {
         _fullBackgroundBitmap = bitmap;
+        UpdateImage();
         _area = new Rectangle(
             (_fullBackgroundBitmap.Width / 2) - (_mapSize.Width / 2),
             (_fullBackgroundBitmap.Height / 2) - (_mapSize.Height / 2),
@@ -516,12 +523,20 @@ public class BackgroundControllerViewModel : ControllerViewModelBase
     private void RotateLeft()
     {
         BitmapTools.RotateBitmap(_fullBackgroundBitmap, BitmapRotation.Rotate270);
+        UpdateImage();
         CreateBackground();
     }
 
     private void RotateRight()
     {
         BitmapTools.RotateBitmap(_fullBackgroundBitmap, BitmapRotation.Rotate90);
+        UpdateImage();
         CreateBackground();
+    }
+
+    private void UpdateImage()
+    {
+        Image = _fullBackgroundBitmap?.ToBitmapImage();
+        OnChanged?.Invoke(this, EventArgs.Empty);
     }
 }
