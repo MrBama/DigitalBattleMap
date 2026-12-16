@@ -11,9 +11,10 @@ public static class TabIndex
 
 public static class TabMapIndex
 {
-    public const int Map = 0;
-    public const int Overview = 1;
-    public const int Statblocks = 2;
+    public const int Renderer = 0;
+    public const int Map = 1;
+    public const int Overview = 2;
+    public const int Statblocks = 3;
 }
 
 public enum ArrowDirection
@@ -155,4 +156,10 @@ public enum TokenHealthChange
 {
     Absolute,
     Relative
+}
+
+public enum ViewType
+{
+    DungeonMaster,
+    Player
 }

@@ -5,6 +5,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:i="http://schemas.microsoft.com/xaml/behaviors" 
         xmlns:uielements="clr-namespace:DigitalBattleMap.UIElements"
+        xmlns:rendering="clr-namespace:DigitalBattleMap.Rendering"
         xmlns:viewmodels="clr-namespace:DigitalBattleMap.ViewModels" 
         xmlns:views="clr-namespace:DigitalBattleMap.Views"
         xmlns:enums="clr-namespace:DigitalBattleMap.DataClasses" 
@@ -162,6 +163,24 @@
                 <TabControl BorderThickness="0" SelectedIndex="{Binding SelectedMapTabIndex}">
                     <TabItem>
                         <TabItem.Header>
+                            <TextBlock Text="Renderer" FontSize="20" FontWeight="Bold"/>
+                        </TabItem.Header>
+
+                        <!-- Same layout as the Map tab: 3px border around a 16:9 area that fills the width.
+                             RenderCanvas has a fixed 1920x1080 size; the Viewbox scales it uniformly to the available width. -->
+                        <Border x:Name="RendererBorder" BorderThickness="3" BorderBrush="Black">
+                            <Viewbox Stretch="Uniform">
+                                <i:Interaction.Triggers>
+                                    <i:EventTrigger EventName="SizeChanged">
+                                        <i:InvokeCommandAction Command="{Binding CanvasSizeChangedCommand}" PassEventArgsToCommand="True"/>
+                                    </i:EventTrigger>
+                                </i:Interaction.Triggers>
+                                <rendering:RenderCanvas x:Name="RendererCanvas"/>
+                            </Viewbox>
+                        </Border>
+                    </TabItem>
+                    <TabItem>
+                        <TabItem.Header>
                             <TextBlock Text="Map" FontSize="20" FontWeight="Bold"/>
                         </TabItem.Header>
 
@@ -263,7 +282,7 @@
                             <TextBlock Text="Overview" FontSize="20" FontWeight="Bold"/>
                         </TabItem.Header>
 
-                        <Border BorderThickness="3" BorderBrush="Black" Width="{Binding ElementName=MapBorder, Path=ActualWidth}" Height="{Binding ElementName=MapBorder, Path=ActualHeight}">
+                        <Border BorderThickness="3" BorderBrush="Black" Width="{Binding ElementName=RendererBorder, Path=ActualWidth}" Height="{Binding ElementName=RendererBorder, Path=ActualHeight}">
                             <views:MapOverviewView DataContext="{Binding MapOverview}"/>
                         </Border>
                     </TabItem>
@@ -271,7 +290,7 @@
                         <TabItem.Header>
                             <TextBlock Text="Statblocks" FontSize="20" FontWeight="Bold"/>
                         </TabItem.Header>
-                        <Border BorderThickness="3" BorderBrush="Black" Width="{Binding ElementName=MapBorder, Path=ActualWidth}" Height="{Binding ElementName=MapBorder, Path=ActualHeight}">
+                        <Border BorderThickness="3" BorderBrush="Black" Width="{Binding ElementName=RendererBorder, Path=ActualWidth}" Height="{Binding ElementName=RendererBorder, Path=ActualHeight}">
                             <views:StatblocksView DataContext="{Binding TokenController.StatblocksViewModel}"/>
                         </Border>
                     </TabItem>

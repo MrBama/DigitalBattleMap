@@ -591,7 +591,7 @@ public class MainWindowViewModel : ViewModelBase, IMapSize
         TokenController.OpenObjectLinks(saveFile.ObjectLinks);
 
         SelectedTabIndex = TabIndex.Tokens;
-        SelectedMapTabIndex = 0;
+        SelectedMapTabIndex = TabMapIndex.Map;
         ControlInfoText = GetTokenInfoText();
         ZoomAndMoveHistory.Clear();
 
@@ -893,6 +893,7 @@ public class MainWindowViewModel : ViewModelBase, IMapSize
     {
         switch (SelectedMapTabIndex)
         {
+            case TabMapIndex.Renderer:
             case TabMapIndex.Map:
                 // Not sure if this is smart
                 // Rediscorvers the selected tab and sets the Control text depending on the tab.
