@@ -13,17 +13,17 @@ public class RenderManager : IRenderManager
     
     private readonly SortedDictionary<LayerType, RenderLayer> _layers;
     
-    public RenderManager(IGridSource gridSource, IBackgroundSource backgroundSource)
+    public RenderManager(IBackgroundSource backgroundSource, IGridSource gridSource, IDrawingSource drawingSource, ITokenSource tokenSource)
     {
         _gridSource = gridSource;
-        _gridSource.OnChanged += GridSourceChanged;
+        _gridSource.OnRenderSourceChanged += GridSourceChanged;
 
         _layers = new()
         {
             { LayerType.Background, new BackgroundLayer(backgroundSource) },
             { LayerType.Grid, new GridLayer() },
-            { LayerType.Drawings, new DrawingLayer() },
-            { LayerType.Tokens, new TokenLayer() },
+            { LayerType.Drawings, new DrawingLayer(drawingSource) },
+            { LayerType.Tokens, new TokenLayer(tokenSource) },
             { LayerType.Fog, new FogLayer() }
         };
         
@@ -33,10 +33,10 @@ public class RenderManager : IRenderManager
 
     public event EventHandler OnInvalidated;
 
-    public CommandList Render(Size viewport, ViewType viewType)
+    public CommandList Render(Rect viewport, ViewType viewType)
     {
         CommandList commandList = new();
-        RenderContext context = new(new Rect(0, 0, viewport.Width, viewport.Height), _gridSource.IsGridShown, _gridSource.GridSize);
+        RenderContext context = new(viewport, _gridSource.IsGridShown, _gridSource.GridSize);
 
         foreach (RenderLayer layer in _layers.Values)
         {

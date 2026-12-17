@@ -13,10 +13,11 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using DigitalBattleMap.Interfaces.Rendering;
 
 namespace DigitalBattleMap.ViewModels;
 
-public class TokenControllerViewModel : ControllerViewModelBase, ITokenLinker
+public class TokenControllerViewModel : ControllerViewModelBase, ITokenLinker, ITokenSource
 {
     private IWindowService _windowService;
     private IWebCommunication _webCommunication;
@@ -94,6 +95,7 @@ public class TokenControllerViewModel : ControllerViewModelBase, ITokenLinker
     public event EventHandler OnTokenBitmapUpdated;
     public event EventHandler<ZoomAndEnhanceEventArgs> OnZoomAndEnhance;
     public event EventHandler<ToggleFogEventArgs> OnToggleFog;
+    public event EventHandler<RenderSourceChangedEventArgs> OnRenderSourceChanged;
 
     public StatblocksViewModel StatblocksViewModel { get; set; } = new();
     public CommandHistory<TokenMoveCommand> TokenMoveHistory { get; set; } = new(30);
@@ -200,6 +202,7 @@ public class TokenControllerViewModel : ControllerViewModelBase, ITokenLinker
                     SelectedToken.Dispose();
                     TokenList.Remove(SelectedToken);
                 }
+                
                 CreateTokenBitmapFromCache();
             }
         }
@@ -820,6 +823,7 @@ public class TokenControllerViewModel : ControllerViewModelBase, ITokenLinker
     private void NotifyTokenBitmapUpdated()
     {
         OnTokenBitmapUpdated?.Invoke(this, new EventArgs());
+        OnRenderSourceChanged?.Invoke(this, new RenderSourceChangedEventArgs());
     }
 
     private Point<int> CalculateStartPosition(int index)
@@ -1166,6 +1170,7 @@ public class TokenControllerViewModel : ControllerViewModelBase, ITokenLinker
                     InvalidateTokenListItemBitmap(tokenListItem);
                 }
             }
+            
             CreateTokenBitmapFromCache();
         }
     }

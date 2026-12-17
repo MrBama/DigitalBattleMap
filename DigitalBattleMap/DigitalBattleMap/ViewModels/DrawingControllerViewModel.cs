@@ -15,11 +15,12 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
+using DigitalBattleMap.Interfaces.Rendering;
 using Color = System.Windows.Media.Color;
 
 namespace DigitalBattleMap.ViewModels;
 
-public class DrawingControllerViewModel : ControllerViewModelBase
+public class DrawingControllerViewModel : ControllerViewModelBase, IDrawingSource
 {
     private DrawingButton _selectedDrawingButton = DrawingButton.Black;
     private ITokenLinker _tokenLinker;
@@ -78,6 +79,7 @@ public class DrawingControllerViewModel : ControllerViewModelBase
 
     public event EventHandler OnDrawingShapesUpdated;
     public event EventHandler<ZoomAndEnhanceEventArgs> OnZoomAndEnhance;
+    public event EventHandler<RenderSourceChangedEventArgs> OnRenderSourceChanged;
 
     public BitmapSource BlackButtonBitmapSource { get => Get<BitmapSource>(); set => Set(value); }
     public BitmapSource RedButtonBitmapSource { get => Get<BitmapSource>(); set => Set(value); }
@@ -500,6 +502,7 @@ public class DrawingControllerViewModel : ControllerViewModelBase
             return;
 
         OnDrawingShapesUpdated?.Invoke(this, new EventArgs());
+        OnRenderSourceChanged?.Invoke(this, new RenderSourceChangedEventArgs());
     }
 
     private void DrawShape(DrawingShapeType drawingShapeType)

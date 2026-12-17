@@ -16,8 +16,8 @@ public class GridLayer : RenderLayer
     {
         if (!context.IsGridShown)
             return;
-        
-        commandList.Add(new DrawGeometryCommand(GenerateGeometry(context), Colors.Black, false));
+
+        commandList.Add(new DrawGeometryCommand(GenerateGeometry(context), Colors.Black, 1, false));
     }
 
     private Geometry GenerateGeometry(RenderContext context)

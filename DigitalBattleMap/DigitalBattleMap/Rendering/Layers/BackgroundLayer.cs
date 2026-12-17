@@ -9,12 +9,6 @@ public class BackgroundLayer(IBackgroundSource source) : RenderLayer<IBackground
 {
     private Color _backgroundColor = Colors.White;
 
-    protected override void OnSourceChanged(RenderSourceChangedEventArgs e)
-    {
-        if (e.Affects(nameof(IBackgroundSource.Image)))
-            Invalidate();
-    }
-
     public override void Render(CommandList commandList, RenderContext context)
     {
         commandList.Add(new DrawRectangleCommand(context.Bounds, _backgroundColor, true));

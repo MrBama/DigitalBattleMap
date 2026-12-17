@@ -182,7 +182,7 @@ public class MainWindowViewModel : ViewModelBase, IMapSize
         DrawingController.OnZoomAndEnhance += OnZoomAndEnhance;
         DrawingController.OnDrawingShapesUpdated += DrawingShapesUpdated;
 
-        _renderManager = new RenderManager(BackgroundController, BackgroundController);
+        _renderManager = new RenderManager(BackgroundController, BackgroundController, DrawingController, TokenController);
         _renderManager.OnInvalidated += RenderInvalidated;
 
         // settings
@@ -328,7 +328,7 @@ public class MainWindowViewModel : ViewModelBase, IMapSize
 
     private void Render()
     {
-        RenderCommandList = _renderManager.Render(new Size(RenderCanvas.CanvasWidth, RenderCanvas.CanvasHeight), ViewType.DungeonMaster);
+        RenderCommandList = _renderManager.Render(new Rect(0, 0, RenderCanvas.CanvasWidth, RenderCanvas.CanvasHeight), ViewType.DungeonMaster);
     }
 
     public void OpenMapWindow()

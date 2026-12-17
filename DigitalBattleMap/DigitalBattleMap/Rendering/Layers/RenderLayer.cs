@@ -14,7 +14,7 @@ public abstract class RenderLayer
 
     protected void Invalidate()
     {
-        OnInvalidated.Invoke(this, EventArgs.Empty);
+        OnInvalidated?.Invoke(this, EventArgs.Empty);
     }
 }
 
@@ -23,7 +23,7 @@ public abstract class RenderLayer<TSource> : RenderLayer where TSource : IRender
     protected RenderLayer(TSource source)
     {
         Source = source;
-        Source.OnChanged += (_, e) => OnSourceChanged(e);
+        Source.OnRenderSourceChanged += (_, e) => OnSourceChanged(e);
     }
 
     protected TSource Source { get; }

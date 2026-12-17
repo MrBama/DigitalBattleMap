@@ -7,9 +7,9 @@ using System.Drawing.Imaging;
 using System.IO;
 using System.Linq;
 using System.Windows;
-using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using Point = System.Windows.Point;
 
 namespace DigitalBattleMap.Utilities;
 
@@ -171,4 +171,22 @@ public static class Extensions
             collection.Remove(item);
         }
     }
+
+    public static int GetSize(this TokenSize tokenSize, int gridSize)
+    {
+        double multiplier = tokenSize switch
+        {
+            TokenSize.Tiny => 0.5,
+            TokenSize.Small => 0.75,
+            TokenSize.Medium => 1,
+            TokenSize.Large => 2,
+            TokenSize.Huge => 3,
+            TokenSize.Gargantuan => 4,
+            _ => 1
+        };
+
+        return (int)Math.Round(gridSize * multiplier);
+    }
+
+    public static Point ToPoint(this Point<double> shapePoint) => new Point(shapePoint.X, shapePoint.Y);
 }

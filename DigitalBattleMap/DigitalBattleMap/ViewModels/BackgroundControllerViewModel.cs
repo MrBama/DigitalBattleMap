@@ -82,7 +82,7 @@ public class BackgroundControllerViewModel : ControllerViewModelBase, IBackgroun
     public event EventHandler OnBackgroundUpdated;
     public event EventHandler<GridSizeChangedEventArgs> OnGridSizeChanged;
     public event EventHandler<ZoomAndEnhanceEventArgs> OnZoomAndEnhance;
-    public event EventHandler<RenderSourceChangedEventArgs> OnChanged;
+    public event EventHandler<RenderSourceChangedEventArgs> OnRenderSourceChanged;
 
     public ImageSource Image { get; private set; }
 
@@ -435,17 +435,15 @@ public class BackgroundControllerViewModel : ControllerViewModelBase, IBackgroun
     private void NotifyGridSizeChanged(int newGridSize)
     {
         OnGridSizeChanged?.Invoke(this, new GridSizeChangedEventArgs() { NewGridSize = newGridSize });
-        OnChanged?.Invoke(this, new RenderSourceChangedEventArgs());
+        OnRenderSourceChanged?.Invoke(this, new RenderSourceChangedEventArgs());
     }
 
     private void NotifyBackgroundUpdated()
     {
         OnBackgroundUpdated?.Invoke(this, new EventArgs());
         
-        // TODO: Don't do it here and like this, but currently multiple threads/things lock the bitmap...
-        using Bitmap temp = new Bitmap(_fullBackgroundBitmap);
-        Image = temp.ToBitmapImage();
-        OnChanged.Invoke(this, new RenderSourceChangedEventArgs(nameof(IBackgroundSource.Image)));
+        Image = _fullBackgroundBitmap?.ToBitmapImage();
+        OnRenderSourceChanged?.Invoke(this, new RenderSourceChangedEventArgs(nameof(IBackgroundSource.Image)));
     }
 
     private void CreateBackground()

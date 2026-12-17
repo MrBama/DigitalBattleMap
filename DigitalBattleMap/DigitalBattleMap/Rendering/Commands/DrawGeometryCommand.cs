@@ -11,13 +11,13 @@ public record DrawGeometryCommand : IDrawCommand
     private readonly Geometry _geometry;
     private readonly bool _fill;
     
-    public DrawGeometryCommand(Geometry geometry, Color color, bool fill)
+    public DrawGeometryCommand(Geometry geometry, Color color, double thickness, bool fill)
     {
         _geometry = geometry;
         _fill = fill;
         
         _brush = Paint.Solid(color);
-        _pen = Paint.Stroke(color, 1);
+        _pen = Paint.Stroke(color, thickness);
     }
     
     public void Execute(DrawingContext context)
