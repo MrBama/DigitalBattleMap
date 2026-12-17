@@ -1,8 +1,8 @@
 using System.Windows.Media;
 
-namespace DigitalBattleMap.Interfaces;
+namespace DigitalBattleMap.Interfaces.Rendering;
 
 public interface IBackgroundSource : IRenderSource
 {
-    ImageSource? Image { get; }
+    ImageSource Image { get; }
 }

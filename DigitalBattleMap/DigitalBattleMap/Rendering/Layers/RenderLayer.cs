@@ -1,21 +1,20 @@
 using System;
 using DigitalBattleMap.DataClasses;
-using DigitalBattleMap.Interfaces;
+using DigitalBattleMap.Interfaces.Rendering;
 
 namespace DigitalBattleMap.Rendering.Layers;
 
 public abstract class RenderLayer
 {
-    public event EventHandler? OnInvalidated;
+    public event EventHandler OnInvalidated;
 
-    public bool Enabled { get; set; } = true;
     public abstract void Render(CommandList commandList, RenderContext context);
 
     public virtual bool ShouldRender(ViewType viewType) => true;
 
     protected void Invalidate()
     {
-        OnInvalidated?.Invoke(this, EventArgs.Empty);
+        OnInvalidated.Invoke(this, EventArgs.Empty);
     }
 }
 
@@ -24,8 +23,10 @@ public abstract class RenderLayer<TSource> : RenderLayer where TSource : IRender
     protected RenderLayer(TSource source)
     {
         Source = source;
-        Source.OnChanged += (_, _) => Invalidate();
+        Source.OnChanged += (_, e) => OnSourceChanged(e);
     }
 
     protected TSource Source { get; }
+
+    protected virtual void OnSourceChanged(RenderSourceChangedEventArgs e) => Invalidate();
 }

@@ -182,7 +182,7 @@ public class MainWindowViewModel : ViewModelBase, IMapSize
         DrawingController.OnZoomAndEnhance += OnZoomAndEnhance;
         DrawingController.OnDrawingShapesUpdated += DrawingShapesUpdated;
 
-        _renderManager = new RenderManager(BackgroundController);
+        _renderManager = new RenderManager(BackgroundController, BackgroundController);
         _renderManager.OnInvalidated += RenderInvalidated;
 
         // settings

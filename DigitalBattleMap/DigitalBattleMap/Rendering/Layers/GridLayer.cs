@@ -11,14 +11,20 @@ public class GridLayer : RenderLayer
     private int _cachedGridSize;
     
     private Geometry _cachedGeometry;
-    
+
     public override void Render(CommandList commandList, RenderContext context)
     {
-        commandList.Add(new DrawGeometryCommand(GenerateGeometry(context)));
+        if (!context.IsGridShown)
+            return;
+        
+        commandList.Add(new DrawGeometryCommand(GenerateGeometry(context), Colors.Black, false));
     }
 
     private Geometry GenerateGeometry(RenderContext context)
     {
+        if (context.GridSize <= 0)
+            return new StreamGeometry();
+        
         if (_cachedBounds == context.Bounds && _cachedGridSize == context.GridSize)
             return _cachedGeometry;
         

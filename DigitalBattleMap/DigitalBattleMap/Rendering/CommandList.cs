@@ -15,11 +15,6 @@ public class CommandList
         return this;
     }
     
-    public void Reset()
-    {
-        _commands.Clear();
-    }
-    
     public void Execute(DrawingContext context)
     {
         foreach(IDrawCommand command in _commands)

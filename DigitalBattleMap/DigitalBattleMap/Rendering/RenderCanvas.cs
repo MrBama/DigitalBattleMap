@@ -22,14 +22,16 @@ public class RenderCanvas : FrameworkElement
         SnapsToDevicePixels = true;
     }
 
-    public CommandList? CommandList
+    public CommandList CommandList
     {
-        get => (CommandList?)GetValue(CommandListProperty);
+        get => (CommandList)GetValue(CommandListProperty);
         set => SetValue(CommandListProperty, value);
     }
 
     protected override void OnRender(DrawingContext context)
     {
-        CommandList?.Execute(context);
+        if (CommandList == null) return;
+        
+        CommandList.Execute(context);
     }
 }

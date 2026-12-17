@@ -10,10 +10,11 @@ using System.Reflection;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using DigitalBattleMap.Interfaces.Rendering;
 
 namespace DigitalBattleMap.ViewModels;
 
-public class BackgroundControllerViewModel : ControllerViewModelBase, IBackgroundSource
+public class BackgroundControllerViewModel : ControllerViewModelBase, IBackgroundSource, IGridSource
 {
     private Bitmap _backgroundBitmap;
     private Bitmap _gmOverlayBitmap;
@@ -81,9 +82,9 @@ public class BackgroundControllerViewModel : ControllerViewModelBase, IBackgroun
     public event EventHandler OnBackgroundUpdated;
     public event EventHandler<GridSizeChangedEventArgs> OnGridSizeChanged;
     public event EventHandler<ZoomAndEnhanceEventArgs> OnZoomAndEnhance;
-    public event EventHandler? OnChanged;
+    public event EventHandler<RenderSourceChangedEventArgs> OnChanged;
 
-    public ImageSource? Image { get; private set; }
+    public ImageSource Image { get; private set; }
 
     public bool IsBackgroundEditingAllowed { get => HasOpenedBackground; }
     public bool HasOpenedBackground { get => Get<bool>(); set => Set(value); }
@@ -191,7 +192,6 @@ public class BackgroundControllerViewModel : ControllerViewModelBase, IBackgroun
         GridSizeChanged();
 
         _fullBackgroundBitmap = null;
-        UpdateImage();
         _gmOverlayBitmap = null;
         _area = new Rectangle(0, 0, _mapSize.Width, _mapSize.Height);
         BackgroundBitmap = BitmapTools.CreateEmptyBitmap();
@@ -284,7 +284,6 @@ public class BackgroundControllerViewModel : ControllerViewModelBase, IBackgroun
         if (saveFile.FullBackground != null)
         {
             _fullBackgroundBitmap = saveFile.FullBackground;
-            UpdateImage();
             _area = saveFile.BackgroundArea;
             HasOpenedBackground = true;
         }
@@ -330,7 +329,6 @@ public class BackgroundControllerViewModel : ControllerViewModelBase, IBackgroun
     private void OpenBackground(Bitmap bitmap)
     {
         _fullBackgroundBitmap = bitmap;
-        UpdateImage();
         _area = new Rectangle(
             (_fullBackgroundBitmap.Width / 2) - (_mapSize.Width / 2),
             (_fullBackgroundBitmap.Height / 2) - (_mapSize.Height / 2),
@@ -437,11 +435,17 @@ public class BackgroundControllerViewModel : ControllerViewModelBase, IBackgroun
     private void NotifyGridSizeChanged(int newGridSize)
     {
         OnGridSizeChanged?.Invoke(this, new GridSizeChangedEventArgs() { NewGridSize = newGridSize });
+        OnChanged?.Invoke(this, new RenderSourceChangedEventArgs());
     }
 
     private void NotifyBackgroundUpdated()
     {
         OnBackgroundUpdated?.Invoke(this, new EventArgs());
+        
+        // TODO: Don't do it here and like this, but currently multiple threads/things lock the bitmap...
+        using Bitmap temp = new Bitmap(_fullBackgroundBitmap);
+        Image = temp.ToBitmapImage();
+        OnChanged.Invoke(this, new RenderSourceChangedEventArgs(nameof(IBackgroundSource.Image)));
     }
 
     private void CreateBackground()
@@ -523,20 +527,12 @@ public class BackgroundControllerViewModel : ControllerViewModelBase, IBackgroun
     private void RotateLeft()
     {
         BitmapTools.RotateBitmap(_fullBackgroundBitmap, BitmapRotation.Rotate270);
-        UpdateImage();
         CreateBackground();
     }
 
     private void RotateRight()
     {
         BitmapTools.RotateBitmap(_fullBackgroundBitmap, BitmapRotation.Rotate90);
-        UpdateImage();
         CreateBackground();
-    }
-
-    private void UpdateImage()
-    {
-        Image = _fullBackgroundBitmap?.ToBitmapImage();
-        OnChanged?.Invoke(this, EventArgs.Empty);
     }
 }
