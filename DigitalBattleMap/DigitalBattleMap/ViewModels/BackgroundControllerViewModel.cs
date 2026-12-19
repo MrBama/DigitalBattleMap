@@ -82,7 +82,7 @@ public class BackgroundControllerViewModel : ControllerViewModelBase, IBackgroun
     public event EventHandler OnBackgroundUpdated;
     public event EventHandler<GridSizeChangedEventArgs> OnGridSizeChanged;
     public event EventHandler<ZoomAndEnhanceEventArgs> OnZoomAndEnhance;
-    public event EventHandler<RenderSourceChangedEventArgs> OnRenderSourceChanged;
+    public event EventHandler OnRenderSourceChanged;
 
     public ImageSource Image { get; private set; }
 
@@ -435,15 +435,15 @@ public class BackgroundControllerViewModel : ControllerViewModelBase, IBackgroun
     private void NotifyGridSizeChanged(int newGridSize)
     {
         OnGridSizeChanged?.Invoke(this, new GridSizeChangedEventArgs() { NewGridSize = newGridSize });
-        OnRenderSourceChanged?.Invoke(this, new RenderSourceChangedEventArgs());
+        OnRenderSourceChanged?.Invoke(this, EventArgs.Empty);
     }
 
     private void NotifyBackgroundUpdated()
     {
-        OnBackgroundUpdated?.Invoke(this, new EventArgs());
+        OnBackgroundUpdated?.Invoke(this, EventArgs.Empty);
         
         Image = _fullBackgroundBitmap?.ToBitmapImage();
-        OnRenderSourceChanged?.Invoke(this, new RenderSourceChangedEventArgs(nameof(IBackgroundSource.Image)));
+        OnRenderSourceChanged?.Invoke(this, EventArgs.Empty);
     }
 
     private void CreateBackground()

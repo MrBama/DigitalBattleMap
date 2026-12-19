@@ -79,7 +79,7 @@ public class DrawingControllerViewModel : ControllerViewModelBase, IDrawingSourc
 
     public event EventHandler OnDrawingShapesUpdated;
     public event EventHandler<ZoomAndEnhanceEventArgs> OnZoomAndEnhance;
-    public event EventHandler<RenderSourceChangedEventArgs> OnRenderSourceChanged;
+    public event EventHandler OnRenderSourceChanged;
 
     public BitmapSource BlackButtonBitmapSource { get => Get<BitmapSource>(); set => Set(value); }
     public BitmapSource RedButtonBitmapSource { get => Get<BitmapSource>(); set => Set(value); }
@@ -501,8 +501,8 @@ public class DrawingControllerViewModel : ControllerViewModelBase, IDrawingSourc
         if (_pauseBitmapCreation)
             return;
 
-        OnDrawingShapesUpdated?.Invoke(this, new EventArgs());
-        OnRenderSourceChanged?.Invoke(this, new RenderSourceChangedEventArgs());
+        OnDrawingShapesUpdated?.Invoke(this, EventArgs.Empty);
+        OnRenderSourceChanged?.Invoke(this, EventArgs.Empty);
     }
 
     private void DrawShape(DrawingShapeType drawingShapeType)

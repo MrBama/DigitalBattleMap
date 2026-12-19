@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Windows.Media;
 
@@ -29,4 +30,6 @@ public static class Paint
         }
         return pen;
     }
+
+    public static Color WithOpacity(this Color color, double opacity) => Color.FromArgb((byte)Math.Round(opacity * 255), color.R, color.G, color.B);
 }

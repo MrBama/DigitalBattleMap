@@ -35,5 +35,7 @@ public record Camera(Point Center, double Zoom)
         return new Camera(anchorWorld - anchorFromCenter / newZoom, newZoom);
     }
 
+    public static Camera AtResolution(Size viewport) => new(new Point(viewport.Width / 2, viewport.Height / 2), 1.0);
+
     public static Camera Fit(Rect world, Size viewport) => new (new Point(world.X + world.Width / 2, world.Y + world.Height / 2), Math.Clamp(Math.Min(viewport.Width / world.Width, viewport.Height / world.Height), MinZoom, MaxZoom));
 }

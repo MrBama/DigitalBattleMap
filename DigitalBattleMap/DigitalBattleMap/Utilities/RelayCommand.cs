@@ -85,7 +85,7 @@ public class RelayCommand : ICommand
 
     private static bool CreateCrashDump(Exception e)
     {
-        CrashDumpCollector.CreateDump(e);
+        // CrashDumpCollector.CreateDump(e);
         return true;
     }
 

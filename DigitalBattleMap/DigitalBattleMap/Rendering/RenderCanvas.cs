@@ -116,9 +116,7 @@ public partial class RenderCanvas : FrameworkElement
 
         if (Camera is null)
         {
-            if(!WorldBounds.IsEmpty)
-                SetCurrentValue(CameraProperty, Camera.Fit(WorldBounds, Resolution));
-
+            SetCurrentValue(CameraProperty, Camera.AtResolution(Resolution));
             return;
         }
 

@@ -146,7 +146,7 @@ public abstract class FogShape : PropertyHandler
 
     protected void RenderShape()
     {
-        OnRenderChanged?.Invoke(this, new EventArgs());
+        OnRenderChanged?.Invoke(this, EventArgs.Empty);
     }
 
     private void OnPointsCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)

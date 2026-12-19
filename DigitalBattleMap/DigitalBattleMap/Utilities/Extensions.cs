@@ -188,5 +188,7 @@ public static class Extensions
         return (int)Math.Round(gridSize * multiplier);
     }
 
-    public static Point ToPoint(this Point<double> shapePoint) => new Point(shapePoint.X, shapePoint.Y);
+    public static Point ToPoint(this Point<double> shapePoint) => new(shapePoint.X, shapePoint.Y);
+
+
 }

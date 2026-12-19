@@ -95,7 +95,7 @@ public class TokenControllerViewModel : ControllerViewModelBase, ITokenLinker, I
     public event EventHandler OnTokenBitmapUpdated;
     public event EventHandler<ZoomAndEnhanceEventArgs> OnZoomAndEnhance;
     public event EventHandler<ToggleFogEventArgs> OnToggleFog;
-    public event EventHandler<RenderSourceChangedEventArgs> OnRenderSourceChanged;
+    public event EventHandler OnRenderSourceChanged;
 
     public StatblocksViewModel StatblocksViewModel { get; set; } = new();
     public CommandHistory<TokenMoveCommand> TokenMoveHistory { get; set; } = new(30);
@@ -822,8 +822,8 @@ public class TokenControllerViewModel : ControllerViewModelBase, ITokenLinker, I
 
     private void NotifyTokenBitmapUpdated()
     {
-        OnTokenBitmapUpdated?.Invoke(this, new EventArgs());
-        OnRenderSourceChanged?.Invoke(this, new RenderSourceChangedEventArgs());
+        OnTokenBitmapUpdated?.Invoke(this, EventArgs.Empty);
+        OnRenderSourceChanged?.Invoke(this, EventArgs.Empty);
     }
 
     private Point<int> CalculateStartPosition(int index)

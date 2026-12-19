@@ -188,7 +188,7 @@ public class MainWindowViewModel : ViewModelBase, IMapSize
         DrawingController.OnZoomAndEnhance += OnZoomAndEnhance;
         DrawingController.OnDrawingShapesUpdated += DrawingShapesUpdated;
 
-        _renderManager = new RenderManager(BackgroundController, BackgroundController, DrawingController, TokenController);
+        _renderManager = new RenderManager(BackgroundController, BackgroundController, DrawingController, TokenController, FogController);
         _renderManager.OnInvalidated += RenderInvalidated;
 
         // settings
@@ -245,7 +245,7 @@ public class MainWindowViewModel : ViewModelBase, IMapSize
 
     private void OnBackgroundGridSizeChanged(object? sender, GridSizeChangedEventArgs e)
     {
-        OnGridSizeChanged?.Invoke(this, new EventArgs());
+        OnGridSizeChanged?.Invoke(this, EventArgs.Empty);
         UpdateMap(DrawLayer.GridAndStrokes);
     }
 

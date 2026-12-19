@@ -23,10 +23,10 @@ public abstract class RenderLayer<TSource> : RenderLayer where TSource : IRender
     protected RenderLayer(TSource source)
     {
         Source = source;
-        Source.OnRenderSourceChanged += (_, e) => OnSourceChanged(e);
+        Source.OnRenderSourceChanged += (_, _) => OnSourceChanged();
     }
 
     protected TSource Source { get; }
 
-    protected virtual void OnSourceChanged(RenderSourceChangedEventArgs e) => Invalidate();
+    protected virtual void OnSourceChanged() => Invalidate();
 }

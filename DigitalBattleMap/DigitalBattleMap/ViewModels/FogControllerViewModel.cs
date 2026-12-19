@@ -16,10 +16,11 @@ using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
+using DigitalBattleMap.Interfaces.Rendering;
 
 namespace DigitalBattleMap.ViewModels;
 
-public class FogControllerViewModel : ControllerViewModelBase
+public class FogControllerViewModel : ControllerViewModelBase, IFogSource
 {
 
     public FogControllerViewModel()
@@ -68,6 +69,7 @@ public class FogControllerViewModel : ControllerViewModelBase
     public event EventHandler OnFogShapeUpdated;
     public event EventHandler<ControlInfoEventArgs> OnControlUpdated;
     public event EventHandler<ZoomAndEnhanceEventArgs> OnZoomAndEnhance;
+    public event EventHandler OnRenderSourceChanged;
 
     public MouseCanvasViewModel MouseCanvas { get => Get<MouseCanvasViewModel>(); private set => Set(value); }
     public FogShapeCollection FogShapeCollection { get => Get<FogShapeCollection>(); set => Set(value); }
@@ -242,7 +244,8 @@ public class FogControllerViewModel : ControllerViewModelBase
         if (_pauseBitmapCreation)
             return;
 
-        OnFogShapeUpdated?.Invoke(this, new EventArgs());
+        OnFogShapeUpdated?.Invoke(this, EventArgs.Empty);
+        OnRenderSourceChanged?.Invoke(this, EventArgs.Empty);
     }
 
     private void NotifyControlUpdated(object? sender, ControlInfoEventArgs e)

@@ -13,7 +13,7 @@ public class RenderManager : IRenderManager
     
     private readonly SortedDictionary<LayerType, RenderLayer> _layers;
     
-    public RenderManager(IBackgroundSource backgroundSource, IGridSource gridSource, IDrawingSource drawingSource, ITokenSource tokenSource)
+    public RenderManager(IBackgroundSource backgroundSource, IGridSource gridSource, IDrawingSource drawingSource, ITokenSource tokenSource, IFogSource fogSource)
     {
         _gridSource = gridSource;
         _gridSource.OnRenderSourceChanged += GridSourceChanged;
@@ -24,7 +24,7 @@ public class RenderManager : IRenderManager
             { LayerType.Grid, new GridLayer() },
             { LayerType.Drawings, new DrawingLayer(drawingSource) },
             { LayerType.Tokens, new TokenLayer(tokenSource) },
-            { LayerType.Fog, new FogLayer() }
+            { LayerType.Fog, new FogLayer(fogSource) }
         };
         
         foreach (RenderLayer layer in _layers.Values)
@@ -36,7 +36,7 @@ public class RenderManager : IRenderManager
     public CommandList Render(Rect viewport, ViewType viewType)
     {
         CommandList commandList = new();
-        RenderContext context = new(viewport, _gridSource.IsGridShown, _gridSource.GridSize);
+        RenderContext context = new(viewType, viewport, _gridSource.IsGridShown, _gridSource.GridSize);
 
         foreach (RenderLayer layer in _layers.Values)
         {
@@ -49,7 +49,7 @@ public class RenderManager : IRenderManager
         return commandList;
     }
 
-    private void GridSourceChanged(object sender, RenderSourceChangedEventArgs e)
+    private void GridSourceChanged(object sender, EventArgs e)
     {
         Invalidate();
     }

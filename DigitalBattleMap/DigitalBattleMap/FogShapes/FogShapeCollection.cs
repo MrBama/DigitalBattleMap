@@ -125,7 +125,7 @@ public class FogShapeCollection : PropertyHandler, IEnumerable, INotifyCollectio
 
     private void RenderShapes(object? sender, EventArgs e)
     {
-        OnRenderShapes?.Invoke(this, new EventArgs());
+        OnRenderShapes?.Invoke(this, EventArgs.Empty);
     }
 
     /**

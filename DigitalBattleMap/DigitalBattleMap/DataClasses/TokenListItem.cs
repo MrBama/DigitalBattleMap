@@ -259,7 +259,7 @@ public class TokenListItem : PropertyHandler, ITokenLink, ILinkableObject, IDisp
 
     private void NotifyTokenChanged()
     {
-        OnTokenChanged?.Invoke(this, new EventArgs());
+        OnTokenChanged?.Invoke(this, EventArgs.Empty);
     }
 
     private void NotifyConditionsChanged()

@@ -273,7 +273,7 @@ public class TokenHealth : PropertyHandler
 
     private void NotifyMaxHpChanged()
     {
-        OnMaxHpChanged?.Invoke(this, new EventArgs());
+        OnMaxHpChanged?.Invoke(this, EventArgs.Empty);
     }
 
     private void UndoHpChange()
