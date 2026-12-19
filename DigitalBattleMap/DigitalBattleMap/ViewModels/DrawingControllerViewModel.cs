@@ -587,6 +587,7 @@ public class DrawingControllerViewModel : ControllerViewModelBase, IDrawingSourc
             {
                 Thread.Sleep(150);
                 Application.Current.Dispatcher.Invoke(() => { SelectedShape.Points = new ObservableCollection<Point<double>>(points); }, DispatcherPriority.Normal);
+                OnRenderSourceChanged?.Invoke(this, EventArgs.Empty);
             });
         }
     }

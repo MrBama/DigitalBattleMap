@@ -11,7 +11,7 @@ public class BackgroundLayer(IBackgroundSource source) : RenderLayer<IBackground
 
     public override void Render(CommandList commandList, RenderContext context)
     {
-        commandList.Add(new DrawRectangleCommand(context.Bounds, _backgroundColor, true));
+        commandList.Add(new DrawRectangleCommand(context.Bounds, _backgroundColor, 0, true));
         
         if (Source.Image is not { } image)
             return;

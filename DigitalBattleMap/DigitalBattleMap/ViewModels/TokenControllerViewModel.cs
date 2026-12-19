@@ -116,7 +116,9 @@ public class TokenControllerViewModel : ControllerViewModelBase, ITokenLinker, I
             NotifyPropertyChange(nameof(IsInitiativeDownButtonEnabled));
         });
     }
-    public List<TokenListItem> SelectedTokens { get => Get<List<TokenListItem>>(); set => Set(value); }
+    
+    // TODO: Maybe not trigger it inside the set...
+    public List<TokenListItem> SelectedTokens { get => Get<List<TokenListItem>>(); set =>  Set(value, () => OnRenderSourceChanged?.Invoke(this, EventArgs.Empty)); }
     public bool IsInitiativeUpButtonEnabled { get => IsInitiativeUpAllowed(SelectedToken); }
     public bool IsInitiativeDownButtonEnabled { get => IsInitiativeDownAllowed(SelectedToken); }
     public bool HideDungeonMasterFeatures { get => Get<bool>(); set => Set(value); }

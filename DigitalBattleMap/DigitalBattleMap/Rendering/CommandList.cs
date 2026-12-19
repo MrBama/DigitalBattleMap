@@ -2,7 +2,6 @@ using System.Collections.Generic;
 using System.Windows.Media;
 using DigitalBattleMap.Rendering.Commands;
 
-
 namespace DigitalBattleMap.Rendering;
 
 public class CommandList

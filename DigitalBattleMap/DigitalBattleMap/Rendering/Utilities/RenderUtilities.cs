@@ -43,4 +43,15 @@ public static class RenderUtilities
         const double epsilon = 0.001;
         return Math.Abs(points[0].X - points[^1].X) < epsilon && Math.Abs(points[0].Y - points[^1].Y) < epsilon;
     }
+    
+    public static double Luminance(this Color color)
+    {
+        static double Channel(byte value)
+        {
+            double c = value / 255.0;
+            return c <= 0.03928 ? c / 12.92 : Math.Pow((c + 0.055) / 1.055, 2.4);
+        }
+
+        return 0.2126 * Channel(color.R) + 0.7152 * Channel(color.G) + 0.0722 * Channel(color.B);
+    }
 }

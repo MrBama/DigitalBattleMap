@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Windows.Media;
 using DigitalBattleMap.DataClasses;
 using DigitalBattleMap.FogShapes;
@@ -20,6 +21,8 @@ public class FogLayer(IFogSource source) : RenderLayer<IFogSource>(source)
         Color color = context.ViewType == ViewType.DungeonMaster ? _dungeonMasterColor : _playerColor;
         Geometry fog = Source.FogShapeCollection.IsFillFogEnabled ? new RectangleGeometry(context.Bounds) : Geometry.Empty;
         GeometryCombineMode combineMode = Source.FogShapeCollection.IsFillFogEnabled ? GeometryCombineMode.Exclude : GeometryCombineMode.Union;
+
+        List<Geometry> shapes = [];
         
         foreach (FogShape shape in Source.FogShapeCollection.GetFogShapes())
         {
@@ -28,12 +31,25 @@ public class FogLayer(IFogSource source) : RenderLayer<IFogSource>(source)
                 
             if (shape?.Points is not { Count: > 1 })
                 continue;
-            
-            Geometry drawingGeometry = RenderUtilities.GetGeometry(shape.Points, true);
-            fog = Geometry.Combine(fog, drawingGeometry, combineMode, null);
+
+            shapes.Add(RenderUtilities.GetGeometry(shape.Points, true));
         }
+
+        // Build the fog
+        foreach (Geometry shape in shapes)
+            fog = Geometry.Combine(fog, shape, combineMode, null);
         
         fog.Freeze();
         commandList.Add(new DrawGeometryCommand(fog, color, 0, true));
+        
+        if (context.ViewType == ViewType.DungeonMaster)
+        {
+            // Add highlights for the DM
+            foreach (Geometry shape in shapes)
+            {
+                commandList.Add(new DrawGeometryCommand(shape, Colors.Black.WithOpacity(0.75), 3, false));
+                commandList.Add(new DrawGeometryCommand(shape, Colors.White.WithOpacity(0.75), 2, false));
+            }
+        }
     }
 }

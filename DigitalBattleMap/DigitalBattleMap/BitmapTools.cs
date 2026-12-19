@@ -14,8 +14,6 @@ namespace DigitalBattleMap;
 
 public static class BitmapTools
 {
-    private static readonly ConditionIcons _conditionIcons = new();
-
     // Look of hidden tokens (DM only). Opacity: 0 = fully transparent, 1 = fully opaque.
     private const float HiddenTokenOpacity = 0.7f;
     private const float HiddenTokenHatchOpacity = 0.5f;
@@ -498,7 +496,7 @@ public static class BitmapTools
             {
                 var tokenId = tokenListItem.Id.ToString();
                 var idSize = new Size<double>(Math.Max(calculateTokenSize(tokenListItem) / 5, 1), Math.Max(calculateTokenSize(tokenListItem) / 5, 1));
-                var idBitmap = _conditionIcons.GetDigitIcon(tokenId);
+                var idBitmap = IconLoader.GetDigitIcon(tokenId);
                 idBitmap = ResizeBitmap(idBitmap, Size<int>.Create(idSize));
                 var drawingPositionId = new Point<double>(zeroBasedPosition.X - (idSize.Width / 2.0), zeroBasedPosition.Y - (idSize.Height / 2.0));
                 DrawImageOnBitmap(bitmap, idBitmap, Point<int>.Create(drawingPositionId));
@@ -686,7 +684,7 @@ public static class BitmapTools
         {
             var idSize = new Size<double>(Math.Max(tokenSize.Width / 5, 1), Math.Max(tokenSize.Height / 5, 1));
 
-            var idBitmap = _conditionIcons.GetDigitIcon(tokenId);
+            var idBitmap = IconLoader.GetDigitIcon(tokenId);
 
             var resizedConditionImage = ResizeBitmap(idBitmap, Size<int>.Create(idSize));
             resizedConditionImage.RotateFlip(tokenListItem.Token.GetOrientation());
@@ -734,11 +732,11 @@ public static class BitmapTools
                 Bitmap conditionBitmap;
                 if (condition == Condition.Height)
                 {
-                    conditionBitmap = _conditionIcons.GetDigitIcon(tokenListItem.Height);
+                    conditionBitmap = IconLoader.GetDigitIcon(tokenListItem.Height);
                 }
                 else
                 {
-                    conditionBitmap = _conditionIcons.GetConditionIcon(condition);
+                    conditionBitmap = IconLoader.GetConditionIcon(condition);
                 }
                 var resizedConditionImage = ResizeBitmap(conditionBitmap, Size<int>.Create(conditionSize));
                 resizedConditionImage.RotateFlip(tokenListItem.Token.GetOrientation());
