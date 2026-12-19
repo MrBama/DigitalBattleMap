@@ -24,6 +24,9 @@ public class TokenLayer(ITokenSource source) : RenderLayer<ITokenSource>(source)
         
         foreach (TokenListItem token in Source.TokenList.OrderBy(item => item.ZLevel))
         {
+            if (!token.Visible && context.ViewType != ViewType.DungeonMaster)
+                continue;
+            
             int size = token.Token.Size.GetSize(context.GridSize);
             Rect rect = new Rect(token.Position.X, token.Position.Y, size, size);
 
