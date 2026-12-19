@@ -56,6 +56,6 @@ public class RenderManager : IRenderManager
 
     private void Invalidate()
     {
-        OnInvalidated.Invoke(this, EventArgs.Empty);
+        OnInvalidated?.Invoke(this, EventArgs.Empty);
     }
 }

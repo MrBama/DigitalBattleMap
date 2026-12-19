@@ -87,8 +87,6 @@ public class MainWindowViewModel : ViewModelBase, IMapSize
     public System.Windows.Media.Brush CropColor { get => Get<System.Windows.Media.Brush>(); set => Set(value); }
     public CommandHistory<ZoomAndMoveCommand> ZoomAndMoveHistory { get; set; } = new(30);
     public MouseCanvasViewModel MouseCanvas { get => Get<MouseCanvasViewModel>(); set => Set(value); }
-    public CommandList RenderCommandList { get => Get<CommandList>(); set => Set(value); }
-
     public CampaignControllerViewModel CampaignController { get; set; }
     public BackgroundControllerViewModel BackgroundController { get; set; }
     public FogControllerViewModel FogController { get; set; }
@@ -141,6 +139,14 @@ public class MainWindowViewModel : ViewModelBase, IMapSize
     public ICommand KeyDownCommand { get; set; }
     public ICommand KeyUpCommand { get; set; }
 
+    #region MVE
+
+    public CommandList RenderCommandList { get => Get<CommandList>(); set => Set(value); }
+    public Camera Camera { get => Get<Camera>(); set => Set(value); }
+    public Rect WorldBounds => new(0, 0, 2048, 2048);
+
+    #endregion
+    
     public void Initialize()
     {
         InitializeProperties();

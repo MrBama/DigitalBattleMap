@@ -1,6 +1,4 @@
-﻿using DigitalBattleMap.ViewModels;
-using DigitalBattleMap.Views;
-using System;
+﻿using System;
 using System.Windows.Input;
 
 namespace DigitalBattleMap.Utilities;

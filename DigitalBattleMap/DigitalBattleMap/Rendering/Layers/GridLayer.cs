@@ -29,17 +29,18 @@ public class GridLayer : RenderLayer
             return _cachedGeometry;
         
         StreamGeometry geometry = new StreamGeometry();
-        
-        using var stream = geometry.Open();
-        for (double x = context.Bounds.Left; x <= context.Bounds.Right; x += context.GridSize)
+        using (StreamGeometryContext stream = geometry.Open())
         {
-            stream.BeginFigure(new Point(x, context.Bounds.Top), false, false);
-            stream.LineTo(new Point(x, context.Bounds.Bottom), true, false);
-        }
-        for (double y = context.Bounds.Top; y <= context.Bounds.Bottom; y += context.GridSize)
-        {
-            stream.BeginFigure(new Point(context.Bounds.Left, y), false, false);
-            stream.LineTo(new Point(context.Bounds.Right, y), true, false);
+            for (double x = context.Bounds.Left; x <= context.Bounds.Right; x += context.GridSize)
+            {
+                stream.BeginFigure(new Point(x, context.Bounds.Top), false, false);
+                stream.LineTo(new Point(x, context.Bounds.Bottom), true, false);
+            }
+            for (double y = context.Bounds.Top; y <= context.Bounds.Bottom; y += context.GridSize)
+            {
+                stream.BeginFigure(new Point(context.Bounds.Left, y), false, false);
+                stream.LineTo(new Point(context.Bounds.Right, y), true, false);
+            }
         }
         
         geometry.Freeze();

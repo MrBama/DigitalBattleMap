@@ -165,17 +165,15 @@
                         <TabItem.Header>
                             <TextBlock Text="Renderer" FontSize="20" FontWeight="Bold"/>
                         </TabItem.Header>
-
-                        <!-- Same layout as the Map tab: 3px border around a 16:9 area that fills the width.
-                             RenderCanvas has a fixed 1920x1080 size; the Viewbox scales it uniformly to the available width. -->
                         <Border x:Name="RendererBorder" BorderThickness="3" BorderBrush="Black">
                             <Viewbox Stretch="Uniform">
-                                <i:Interaction.Triggers>
-                                    <i:EventTrigger EventName="SizeChanged">
-                                        <i:InvokeCommandAction Command="{Binding CanvasSizeChangedCommand}" PassEventArgsToCommand="True"/>
-                                    </i:EventTrigger>
-                                </i:Interaction.Triggers>
-                                <rendering:RenderCanvas x:Name="RendererCanvas" CommandList="{Binding RenderCommandList}"/>
+                                <rendering:RenderCanvas x:Name="RendererCanvas" 
+                                                        CommandList="{Binding RenderCommandList}"
+                                                        Camera="{Binding Camera}"
+                                                        WorldBounds="{Binding WorldBounds}"
+                                                        Resolution="1920,1080"
+                                                        FrameBackground="Black"
+                                                        />
                             </Viewbox>
                         </Border>
                     </TabItem>
