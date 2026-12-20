@@ -163,18 +163,26 @@
                 <TabControl BorderThickness="0" SelectedIndex="{Binding SelectedMapTabIndex}">
                     <TabItem>
                         <TabItem.Header>
-                            <TextBlock Text="Renderer" FontSize="20" FontWeight="Bold"/>
+                            <TextBlock Text="Map (N)" FontSize="20" FontWeight="Bold"/>
                         </TabItem.Header>
-                        <Border x:Name="RendererBorder" BorderThickness="3" BorderBrush="Black">
-                            <Viewbox Stretch="Uniform">
-                                <rendering:RenderCanvas x:Name="RendererCanvas" 
-                                                        CommandList="{Binding RenderCommandList}"
-                                                        Camera="{Binding Camera}"
-                                                        WorldBounds="{Binding WorldBounds}"
-                                                        Resolution="1920,1080"
-                                                        FrameBackground="Black"
-                                                        />
-                            </Viewbox>
+                        <Border x:Name="MapRendererBorder" BorderThickness="3" BorderBrush="Black">
+                            <rendering:RenderCanvas x:Name="MapRendererCanvas"
+                                                    CommandList="{Binding MapRenderCommandList}"
+                                                    Camera="{Binding MapCamera}"
+                                                    FrameBackground="Black"
+                            />
+                        </Border>
+                    </TabItem>
+                    <TabItem>
+                        <TabItem.Header>
+                            <TextBlock Text="Overview (N)" FontSize="20" FontWeight="Bold"/>
+                        </TabItem.Header>
+                        <Border x:Name="OverviewRendererBorder" BorderThickness="3" BorderBrush="Black">
+                            <rendering:RenderCanvas x:Name="OverviewRendererCanvas"
+                                                    CommandList="{Binding OverviewRenderCommandList}"
+                                                    Camera="{Binding OverviewCamera}"
+                                                    FrameBackground="Black"
+                            />
                         </Border>
                     </TabItem>
                     <TabItem>

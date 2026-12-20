@@ -9,13 +9,16 @@ namespace DigitalBattleMap.Rendering;
 
 public class RenderManager : IRenderManager
 {
+    private readonly IBackgroundSource _backgroundSource;
     private readonly IGridSource _gridSource;
     
     private readonly SortedDictionary<LayerType, RenderLayer> _layers;
     
     public RenderManager(IBackgroundSource backgroundSource, IGridSource gridSource, IDrawingSource drawingSource, ITokenSource tokenSource, IFogSource fogSource)
     {
+        _backgroundSource = backgroundSource;
         _gridSource = gridSource;
+        
         _gridSource.OnRenderSourceChanged += GridSourceChanged;
 
         _layers = new()
@@ -33,10 +36,12 @@ public class RenderManager : IRenderManager
 
     public event EventHandler OnInvalidated;
 
-    public CommandList Render(Rect viewport, ViewType viewType)
+    public CommandList Render(ViewType viewType)
     {
+        Size worldBounds = _backgroundSource.Image is not null ? new Size(_backgroundSource.Image.Width, _backgroundSource.Image.Height) : RenderFrame.Size;
+        
         CommandList commandList = new();
-        RenderContext context = new(viewType, viewport, _gridSource.IsGridShown, _gridSource.GridSize);
+        RenderContext context = new(viewType, worldBounds, _gridSource.IsGridShown, _gridSource.GridSize);
 
         foreach (RenderLayer layer in _layers.Values)
         {

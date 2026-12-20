@@ -8,5 +8,5 @@ public interface IRenderManager
 {
     event EventHandler OnInvalidated;
 
-    CommandList Render(Rect viewport, ViewType viewType);
+    CommandList Render(ViewType viewType);
 }

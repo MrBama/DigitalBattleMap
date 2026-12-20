@@ -141,9 +141,10 @@ public class MainWindowViewModel : ViewModelBase, IMapSize
 
     #region MVE
 
-    public CommandList RenderCommandList { get => Get<CommandList>(); set => Set(value); }
-    public Camera Camera { get => Get<Camera>(); set => Set(value); }
-    public Rect WorldBounds => new(0, 0, 2048, 2048);
+    public CommandList MapRenderCommandList { get => Get<CommandList>(); set => Set(value); }
+    public CommandList OverviewRenderCommandList { get => Get<CommandList>(); set => Set(value); }
+    public Camera MapCamera { get => Get<Camera>(); set => Set(value); }
+    public Camera OverviewCamera { get => Get<Camera>(); set => Set(value); }
 
     #endregion
     
@@ -334,7 +335,8 @@ public class MainWindowViewModel : ViewModelBase, IMapSize
 
     private void Render()
     {
-        RenderCommandList = _renderManager.Render(new Rect(0, 0, RenderCanvas.CanvasWidth, RenderCanvas.CanvasHeight), ViewType.DungeonMaster);
+        MapRenderCommandList = _renderManager.Render(ViewType.DungeonMaster);
+        OverviewRenderCommandList = _renderManager.Render(ViewType.Player);
     }
 
     public void OpenMapWindow()

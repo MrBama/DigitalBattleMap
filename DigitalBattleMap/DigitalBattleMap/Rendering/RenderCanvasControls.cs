@@ -11,7 +11,7 @@ public partial class RenderCanvas : FrameworkElement
         base.OnMouseWheel(e);
 
         var factor = Math.Pow(WheelZoomStep, e.Delta / 120.0);
-        SetCurrentValue(CameraProperty, Camera.ZoomAt(ToFrame(e.GetPosition(this)), factor, Resolution));
+        SetCurrentValue(CameraProperty, Camera.ZoomAt(ToFrame(e.GetPosition(this)), factor, RenderFrame.Size));
         
         e.Handled = true;
     }

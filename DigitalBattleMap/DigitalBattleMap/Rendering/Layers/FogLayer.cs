@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Windows;
 using System.Windows.Media;
 using DigitalBattleMap.DataClasses;
 using DigitalBattleMap.FogShapes;
@@ -19,7 +20,7 @@ public class FogLayer(IFogSource source) : RenderLayer<IFogSource>(source)
             return;
 
         Color color = context.ViewType == ViewType.DungeonMaster ? _dungeonMasterColor : _playerColor;
-        Geometry fog = Source.FogShapeCollection.IsFillFogEnabled ? new RectangleGeometry(context.Bounds) : Geometry.Empty;
+        Geometry fog = Source.FogShapeCollection.IsFillFogEnabled ? new RectangleGeometry(new Rect(0, 0, context.WorldBounds.Width, context.WorldBounds.Height)) : Geometry.Empty;
         GeometryCombineMode combineMode = Source.FogShapeCollection.IsFillFogEnabled ? GeometryCombineMode.Exclude : GeometryCombineMode.Union;
 
         List<Geometry> shapes = [];

@@ -1,23 +1,20 @@
 using System.Windows;
 using System.Windows.Media;
 using DigitalBattleMap.Rendering.Commands;
+using DigitalBattleMap.Rendering.Utilities;
 
 namespace DigitalBattleMap.Rendering.Layers;
 
 public class GridLayer : RenderLayer
 {
-    // TODO: Figure out a better cache key...
-    private Rect _cachedBounds;
-    private int _cachedGridSize;
+    private const int GridOverflow = 8;
     
-    private Geometry _cachedGeometry;
-
     public override void Render(CommandList commandList, RenderContext context)
     {
         if (!context.IsGridShown)
             return;
 
-        commandList.Add(new DrawGeometryCommand(GenerateGeometry(context), Colors.Black, 1, false));
+        commandList.Add(new DrawGeometryCommand(GenerateGeometry(context), Colors.Black.WithOpacity(0.75), 1, false));
     }
 
     private Geometry GenerateGeometry(RenderContext context)
@@ -25,35 +22,24 @@ public class GridLayer : RenderLayer
         if (context.GridSize <= 0)
             return new StreamGeometry();
         
-        if (_cachedBounds == context.Bounds && _cachedGridSize == context.GridSize)
-            return _cachedGeometry;
-        
+        int overflow = GridOverflow * context.GridSize;
+
         StreamGeometry geometry = new StreamGeometry();
         using (StreamGeometryContext stream = geometry.Open())
         {
-            for (double x = context.Bounds.Left; x <= context.Bounds.Right; x += context.GridSize)
+            for (double x = -overflow; x <= context.WorldBounds.Width + overflow; x += context.GridSize)
             {
-                stream.BeginFigure(new Point(x, context.Bounds.Top), false, false);
-                stream.LineTo(new Point(x, context.Bounds.Bottom), true, false);
+                stream.BeginFigure(new Point(x, -overflow), false, false);
+                stream.LineTo(new Point(x, context.WorldBounds.Height + overflow), true, false);
             }
-            for (double y = context.Bounds.Top; y <= context.Bounds.Bottom; y += context.GridSize)
+            for (double y = -overflow; y <= context.WorldBounds.Height + overflow; y += context.GridSize)
             {
-                stream.BeginFigure(new Point(context.Bounds.Left, y), false, false);
-                stream.LineTo(new Point(context.Bounds.Right, y), true, false);
+                stream.BeginFigure(new Point(-overflow, y), false, false);
+                stream.LineTo(new Point(context.WorldBounds.Width + overflow, y), true, false);
             }
         }
         
         geometry.Freeze();
-        
-        UpdateCache(geometry, context);
         return geometry;
-    }
-
-    private void UpdateCache(Geometry geometry, RenderContext context)
-    {
-        _cachedGeometry = geometry;
-        
-        _cachedBounds = context.Bounds;
-        _cachedGridSize = context.GridSize;
     }
 }
