@@ -5,6 +5,7 @@ using DigitalBattleMap.Utilities;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Drawing;
 using System.Linq;
@@ -17,10 +18,12 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using DigitalBattleMap.Interfaces.Rendering;
+using DigitalBattleMap.Rendering;
+using Point = System.Windows.Point;
 
 namespace DigitalBattleMap.ViewModels;
 
-public class FogControllerViewModel : ControllerViewModelBase, IFogSource
+public class FogControllerViewModel : ControllerViewModelBase, IFogSource, IRenderInputHandler
 {
 
     public FogControllerViewModel()
@@ -203,6 +206,7 @@ public class FogControllerViewModel : ControllerViewModelBase, IFogSource
             {
                 oldValue.PropertyChanged -= ActiveShapePropertyChanged;
                 oldValue.OnRenderChanged -= OnActiveShapeRenderChanged;
+                oldValue.OnPointsChanged -= ActiveShapePointsChanged;
             }
 
             Set(value);
@@ -211,16 +215,22 @@ public class FogControllerViewModel : ControllerViewModelBase, IFogSource
             {
                 value.PropertyChanged += ActiveShapePropertyChanged;
                 value.OnRenderChanged += OnActiveShapeRenderChanged;
+                value.OnPointsChanged += ActiveShapePointsChanged;
             }
         }
     }
 
-    private void ActiveShapePropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    private void ActiveShapePropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(FogShape.Cursor))
         {
             MouseCanvas.Cursor = ActiveFogShape.Cursor;
         }
+    }
+
+    private void ActiveShapePointsChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        OnRenderSourceChanged?.Invoke(this, EventArgs.Empty);
     }
 
     private void OnActiveShapeRenderChanged(object? sender, EventArgs e)
@@ -482,5 +492,20 @@ public class FogControllerViewModel : ControllerViewModelBase, IFogSource
     internal void ToggleFog(ToggleFogEventArgs e)
     {
         FogShapeCollection.ToggleFog(e.position);
+    }
+    
+    public void CanvasLeftButtonDown(Point world, ModifierKeys modifiers)
+    {
+        ActiveFogShape.LeftButtonDown(new MouseButtonDataEventArgs { Position = new Point<double>(world.X, world.Y) });
+    }
+
+    public void CanvasMouseMove(Point world, bool leftButtonDown, ModifierKeys modifiers)
+    {
+        ActiveFogShape.MouseMove(new MouseMoveDataEventArgs { Position = new Point<double>(world.X, world.Y), LeftButtonDown = leftButtonDown });
+    }
+
+    public void CanvasLeftButtonUp(Point world, ModifierKeys modifiers)
+    {
+        ActiveFogShape.LeftButtonUp(new MouseButtonDataEventArgs { Position = new Point<double>(world.X, world.Y) });
     }
 }

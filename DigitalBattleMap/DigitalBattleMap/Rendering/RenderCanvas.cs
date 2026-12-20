@@ -1,17 +1,16 @@
 using System;
 using System.Windows;
+using System.Windows.Input;
 using System.Windows.Media;
 
 namespace DigitalBattleMap.Rendering;
 
-/// <summary>
-/// Shows the logical <see cref="RenderFrame"/> scaled uniformly (letterboxed) into whatever size the control is given.
-/// </summary>
 public partial class RenderCanvas : FrameworkElement
 {
     public static readonly DependencyProperty CommandListProperty = DependencyProperty.Register(nameof(CommandList), typeof(CommandList), typeof(RenderCanvas), new FrameworkPropertyMetadata(null, (d, _) => ((RenderCanvas)d).RecordWorld()));
     public static readonly DependencyProperty CameraProperty = DependencyProperty.Register(nameof(Camera), typeof(Camera), typeof(RenderCanvas), new FrameworkPropertyMetadata(null, FrameworkPropertyMetadataOptions.BindsTwoWayByDefault, (d, _) => ((RenderCanvas)d).UpdateView()));
     public static readonly DependencyProperty FrameBackgroundProperty = DependencyProperty.Register(nameof(FrameBackground), typeof(Brush), typeof(RenderCanvas), new FrameworkPropertyMetadata(Brushes.Black, (d, _) => ((RenderCanvas)d).RecordBackdrop()));
+    public static readonly DependencyProperty InputHandlerProperty = DependencyProperty.Register(nameof(InputHandler), typeof(IRenderInputHandler), typeof(RenderCanvas), new FrameworkPropertyMetadata(null, (d, e) => ((RenderCanvas)d).InputHandlerChanged((IRenderInputHandler)e.OldValue)));
 
     private const double WheelZoomStep = 1.15;
 
@@ -23,6 +22,7 @@ public partial class RenderCanvas : FrameworkElement
     private Vector _fitOffset;
 
     private Point? _panLast;
+    private Point? _inputLast;
 
     public RenderCanvas()
     {
@@ -62,6 +62,12 @@ public partial class RenderCanvas : FrameworkElement
         set => SetValue(FrameBackgroundProperty, value);
     }
 
+    public IRenderInputHandler InputHandler
+    {
+        get => (IRenderInputHandler)GetValue(InputHandlerProperty);
+        set => SetValue(InputHandlerProperty, value);
+    }
+
     protected override int VisualChildrenCount => 1;
     protected override Visual GetVisualChild(int index) => _frame;
 
@@ -70,7 +76,6 @@ public partial class RenderCanvas : FrameworkElement
         bool infiniteWidth = double.IsInfinity(availableSize.Width);
         bool infiniteHeight = double.IsInfinity(availableSize.Height);
 
-        // Take all the space we are given; when unconstrained, fall back to the frame's aspect ratio.
         return (infiniteWidth, infiniteHeight) switch
         {
             (false, false) => availableSize,
@@ -126,8 +131,23 @@ public partial class RenderCanvas : FrameworkElement
         _panLast = null;
         Cursor = null;
 
-        ReleaseMouseCapture();
+        if (_inputLast is null)
+            ReleaseMouseCapture();
+    }
+
+    private void InputHandlerChanged(IRenderInputHandler oldHandler)
+    {
+        if (_inputLast is not { } last)
+            return;
+
+        _inputLast = null;
+        oldHandler?.CanvasLeftButtonUp(last, Keyboard.Modifiers);
+
+        if (_panLast is null)
+            ReleaseMouseCapture();
     }
 
     private Point ToFrame(Point controlPoint) => new((controlPoint.X - _fitOffset.X) / _fitScale, (controlPoint.Y - _fitOffset.Y) / _fitScale);
+
+    private Point ToWorld(Point controlPoint) => Camera.ScreenToWorld(ToFrame(controlPoint), RenderFrame.Size);
 }

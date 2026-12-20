@@ -9,15 +9,19 @@ using System.Collections.ObjectModel;
 using System.Drawing;
 using System.Linq;
 using System.Reflection;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using DigitalBattleMap.Interfaces.Rendering;
+using DigitalBattleMap.Rendering;
+using DigitalBattleMap.Rendering.Utilities;
+using Point = System.Windows.Point;
 
 namespace DigitalBattleMap.ViewModels;
 
-public class TokenControllerViewModel : ControllerViewModelBase, ITokenLinker, ITokenSource
+public class TokenControllerViewModel : ControllerViewModelBase, ITokenLinker, ITokenSource, IRenderInputHandler
 {
     private IWindowService _windowService;
     private IWebCommunication _webCommunication;
@@ -118,7 +122,8 @@ public class TokenControllerViewModel : ControllerViewModelBase, ITokenLinker, I
     }
     
     // TODO: Maybe not trigger it inside the set...
-    public List<TokenListItem> SelectedTokens { get => Get<List<TokenListItem>>(); set =>  Set(value, () => OnRenderSourceChanged?.Invoke(this, EventArgs.Empty)); }
+    public List<TokenListItem> SelectedTokens
+    { get => Get<List<TokenListItem>>(); set =>  Set(value, () => OnRenderSourceChanged?.Invoke(this, EventArgs.Empty)); }
     public bool IsInitiativeUpButtonEnabled { get => IsInitiativeUpAllowed(SelectedToken); }
     public bool IsInitiativeDownButtonEnabled { get => IsInitiativeDownAllowed(SelectedToken); }
     public bool HideDungeonMasterFeatures { get => Get<bool>(); set => Set(value); }
@@ -1198,5 +1203,38 @@ public class TokenControllerViewModel : ControllerViewModelBase, ITokenLinker, I
     private void InvalidateTokenListItemBitmap(TokenListItem tokenListItem)
     {
         _tokenBitmapDictionary.Remove(tokenListItem);
+    }
+
+    public void CanvasLeftButtonDown(Point world, ModifierKeys modifiers)
+    {
+    }
+
+    public void CanvasMouseMove(Point world, bool leftButtonDown, ModifierKeys modifiers)
+    {
+    }
+
+    public void CanvasLeftButtonUp(Point world, ModifierKeys modifiers)
+    {
+        TokenListItem clickedTokenListItem = null;
+        foreach (TokenListItem tokenListItem in TokenList.OrderByDescending(token => token.ZLevel))
+        {
+            Rect rect = RenderUtilities.GetWorldBounds(tokenListItem, _mapSize.GridSize);
+            if (rect.Contains(world))
+            {
+                if (modifiers.HasFlag(ModifierKeys.Shift))
+                {
+                    if (!SelectedTokens.Contains(tokenListItem))
+                        SelectedTokens = SelectedTokens.Union([tokenListItem]).ToList();
+                }
+                else
+                {
+                    SelectedToken = tokenListItem;
+                }
+
+                return;
+            }
+        }
+
+        SelectedToken = null;
     }
 }

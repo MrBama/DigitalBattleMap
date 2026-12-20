@@ -16,11 +16,13 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using DigitalBattleMap.Interfaces.Rendering;
+using DigitalBattleMap.Rendering;
 using Color = System.Windows.Media.Color;
+using Point = System.Windows.Point;
 
 namespace DigitalBattleMap.ViewModels;
 
-public class DrawingControllerViewModel : ControllerViewModelBase, IDrawingSource
+public class DrawingControllerViewModel : ControllerViewModelBase, IDrawingSource, IRenderInputHandler
 {
     private DrawingButton _selectedDrawingButton = DrawingButton.Black;
     private ITokenLinker _tokenLinker;
@@ -114,6 +116,7 @@ public class DrawingControllerViewModel : ControllerViewModelBase, IDrawingSourc
             {
                 oldValue.PropertyChanged -= ActiveShapePropertyChanged;
                 oldValue.OnRenderChanged -= OnShapeRenderChanged;
+                oldValue.OnPointsChanged -= ActiveShapePointsChanged;
             }
 
             Set(value);
@@ -122,6 +125,7 @@ public class DrawingControllerViewModel : ControllerViewModelBase, IDrawingSourc
             {
                 value.PropertyChanged += ActiveShapePropertyChanged;
                 value.OnRenderChanged += OnShapeRenderChanged;
+                value.OnPointsChanged += ActiveShapePointsChanged;
             }
         }
     }
@@ -687,6 +691,11 @@ public class DrawingControllerViewModel : ControllerViewModelBase, IDrawingSourc
         }
     }
 
+    private void ActiveShapePointsChanged(object? sender, System.Collections.Specialized.NotifyCollectionChangedEventArgs e)
+    {
+        OnRenderSourceChanged?.Invoke(this, EventArgs.Empty);
+    }
+
     private void OnShapeRenderChanged(object? sender, DrawingShapeEditedEventArgs e)
     {
         var editCommand = new DrawingShapeCommand(e.DrawingShape, DrawingShapeCommandAction.Edit);
@@ -787,5 +796,20 @@ public class DrawingControllerViewModel : ControllerViewModelBase, IDrawingSourc
             _isShapeAreaShown = false;
             NotifyDrawingShapesUpdated();
         }
+    }
+    
+    public void CanvasLeftButtonDown(Point world, ModifierKeys modifiers)
+    {
+        ActiveShape.LeftButtonDown(new MouseButtonDataEventArgs { Position = new Point<double>(world.X, world.Y) });
+    }
+
+    public void CanvasMouseMove(Point world, bool leftButtonDown, ModifierKeys modifiers)
+    {
+        ActiveShape.MouseMove(new MouseMoveDataEventArgs { Position = new Point<double>(world.X, world.Y), LeftButtonDown = leftButtonDown });
+    }
+
+    public void CanvasLeftButtonUp(Point world, ModifierKeys modifiers)
+    {
+        ActiveShape.LeftButtonUp(new MouseButtonDataEventArgs { Position = new Point<double>(world.X, world.Y) });
     }
 }

@@ -1,4 +1,5 @@
 using System.Windows.Media;
+using DigitalBattleMap.DataClasses;
 using DigitalBattleMap.DrawingShapes;
 using DigitalBattleMap.Interfaces.Rendering;
 using DigitalBattleMap.Rendering.Commands;
@@ -13,6 +14,12 @@ public class DrawingLayer(IDrawingSource source): RenderLayer<IDrawingSource>(so
     
     public override void Render(CommandList commandList, RenderContext context)
     {
+        if (Source.ActiveShape is { Points.Count: > 1 } activeShape && (!Source.ShapeCollection?.Contains(activeShape) ?? true))
+        {
+            Geometry drawingGeometry = RenderUtilities.GetGeometry(activeShape.Points, false);
+            commandList.Add(new DrawGeometryCommand(drawingGeometry, activeShape.Color, activeShape.PenSize, true, round: true));
+        }
+        
         if (Source.ShapeCollection is null)
             return;
 
@@ -21,11 +28,12 @@ public class DrawingLayer(IDrawingSource source): RenderLayer<IDrawingSource>(so
         if (Source.SelectedShape is not null)
         {
             Geometry drawingGeometry = RenderUtilities.GetGeometry(Source.SelectedShape.Points, false);
-         
             Color contrastColor = Source.SelectedShape.Color.Luminance() > LuminanceThreshold ? Colors.Black : Colors.White;
             
-            commandList.Add(new DrawGeometryCommand(drawingGeometry, contrastColor, Source.SelectedShape.PenSize + SelectedShapeStrokeSize, true));
-            commandList.Add(new DrawGeometryCommand(drawingGeometry, Source.SelectedShape.Color, Source.SelectedShape.PenSize, true));
+            if(context.ViewType == ViewType.DungeonMaster)
+                commandList.Add(new DrawGeometryCommand(drawingGeometry, contrastColor, Source.SelectedShape.PenSize + SelectedShapeStrokeSize, true, round: true));
+            
+            commandList.Add(new DrawGeometryCommand(drawingGeometry, Source.SelectedShape.Color, Source.SelectedShape.PenSize, true, round: true));
         }
         
         foreach (DrawingShape shape in Source.ShapeCollection.GetDrawingShapes())
@@ -34,7 +42,7 @@ public class DrawingLayer(IDrawingSource source): RenderLayer<IDrawingSource>(so
                 continue;
 
             Geometry drawingGeometry = RenderUtilities.GetGeometry(shape.Points, false);
-            commandList.Add(new DrawGeometryCommand(drawingGeometry, shape.Color, shape.PenSize, true));
+            commandList.Add(new DrawGeometryCommand(drawingGeometry, shape.Color, shape.PenSize, true, round: true));
         }
     }
 }

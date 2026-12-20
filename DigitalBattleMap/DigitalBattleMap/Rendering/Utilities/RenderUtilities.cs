@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Windows;
 using System.Windows.Media;
 using DigitalBattleMap.DataClasses;
 using DigitalBattleMap.Utilities;
@@ -8,6 +9,12 @@ namespace DigitalBattleMap.Rendering.Utilities;
 
 public static class RenderUtilities
 {
+    public static Rect GetWorldBounds(TokenListItem token, int gridSize)
+    {
+        int size = token.Token.Size.GetSize(gridSize);
+        return new Rect(token.Position.X, token.Position.Y, size, size);
+    }
+    
     public static Geometry GetGeometry(IReadOnlyList<Point<double>> points, bool fill)
     {
         if (points is null || points.Count < 2)
@@ -15,7 +22,6 @@ public static class RenderUtilities
         
         StreamGeometry geometry = new StreamGeometry();
         
-        // Check if the shape is closed, if so mark the shape closed and skip the last point
         bool isClosed = PointsAreClosed(points);
         int count = isClosed ? points.Count - 1 : points.Count;
         

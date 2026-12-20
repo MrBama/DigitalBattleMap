@@ -145,6 +145,7 @@ public class MainWindowViewModel : ViewModelBase, IMapSize
     public CommandList OverviewRenderCommandList { get => Get<CommandList>(); set => Set(value); }
     public Camera MapCamera { get => Get<Camera>(); set => Set(value); }
     public Camera OverviewCamera { get => Get<Camera>(); set => Set(value); }
+    public IRenderInputHandler MapRenderInputHandler { get => Get<IRenderInputHandler>(); set => Set(value); }
 
     #endregion
     
@@ -522,6 +523,13 @@ public class MainWindowViewModel : ViewModelBase, IMapSize
                 break;
         }
 
+        MapRenderInputHandler = SelectedTabIndex switch
+        {
+            TabIndex.Drawing => DrawingController,
+            TabIndex.Fog => FogController,
+            TabIndex.Tokens => TokenController,
+            _ => null
+        };
         SetMapTabControlText();
     }
 

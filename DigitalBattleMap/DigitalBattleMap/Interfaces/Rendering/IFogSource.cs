@@ -5,5 +5,6 @@ namespace DigitalBattleMap.Interfaces.Rendering;
 
 public interface IFogSource : IRenderSource
 {
+    FogShape ActiveFogShape { get; }
     FogShapeCollection FogShapeCollection { get; }
 }

@@ -7,7 +7,7 @@ namespace DigitalBattleMap.Rendering.Utilities;
 public static class Paint
 {
     private static readonly Dictionary<Color, SolidColorBrush> Brushes = new();
-    private static readonly Dictionary<(Color, double), Pen> Pens = new();
+    private static readonly Dictionary<(Color, double, bool), Pen> Pens = new();
 
     public static SolidColorBrush Solid(Color color)
     {
@@ -20,13 +20,21 @@ public static class Paint
         return brush;
     }
 
-    public static Pen Stroke(Color color, double thickness)
+    public static Pen Stroke(Color color, double thickness, bool round = false)
     {
-        if (!Pens.TryGetValue((color, thickness), out var pen))
+        if (!Pens.TryGetValue((color, thickness, round), out var pen))
         {
             pen = new Pen(Solid(color), thickness);
+
+            if (round)
+            {
+                pen.StartLineCap = PenLineCap.Round;
+                pen.EndLineCap = PenLineCap.Round;
+                pen.LineJoin = PenLineJoin.Round;
+            }
+
             pen.Freeze();
-            Pens[(color, thickness)] = pen;
+            Pens[(color, thickness, round)] = pen;
         }
         return pen;
     }

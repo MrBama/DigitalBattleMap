@@ -26,18 +26,18 @@ public class TokenLayer(ITokenSource source) : RenderLayer<ITokenSource>(source)
         {
             if (!token.Visible && context.ViewType != ViewType.DungeonMaster)
                 continue;
-            
-            int size = token.Token.Size.GetSize(context.GridSize);
-            Rect rect = new Rect(token.Position.X, token.Position.Y, size, size);
 
-            if (Source.SelectedTokens?.Contains(token) ?? false)
+            int size = token.Token.Size.GetSize(context.GridSize);
+            Rect rect = RenderUtilities.GetWorldBounds(token, context.GridSize);
+
+            if ((Source.SelectedTokens?.Contains(token) ?? false) && context.ViewType == ViewType.DungeonMaster)
             {
                 Point center = new Point(token.Position.X + (double) size / 2, token.Position.Y + (double) size / 2);
                 commandList.Add(new DrawCircleCommand(center, (double)size / 2, _highlightColor, 5, true));
             }
             
-            IDrawCommand tokenCommand = new DrawTokenCommand(token, rect);
-            commandList.Add(token.Visible ? tokenCommand : new OpacityCommand(HiddenTokenOpacity, tokenCommand));
+            double opacity = token.Visible ? 1.0 : HiddenTokenOpacity;
+            commandList.Add(new DrawTokenCommand(token, rect, opacity));
         }
     }
 }

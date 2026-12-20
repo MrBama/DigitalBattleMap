@@ -169,6 +169,7 @@
                             <rendering:RenderCanvas x:Name="MapRendererCanvas"
                                                     CommandList="{Binding MapRenderCommandList}"
                                                     Camera="{Binding MapCamera}"
+                                                    InputHandler="{Binding MapRenderInputHandler}"
                                                     FrameBackground="Black"
                             />
                         </Border>
