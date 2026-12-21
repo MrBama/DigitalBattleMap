@@ -300,6 +300,12 @@ public class TokenListItem : PropertyHandler, ITokenLink, ILinkableObject, IDisp
     {
         _players.AddTokenToPlayer(GetTokenIdentifier());
         PlayerName = _players.GetPlayerName(GetTokenIdentifier());
+
+        if (_players.TryGetOrientation(GetTokenIdentifier(), out var orientation) && orientation != Token.Orientation)
+        {
+            Token.Orientation = orientation;
+            NotifyTokenChanged();
+        }
     }
 
     private void ExpandConditions()
