@@ -309,6 +309,11 @@ public class MainWindowViewModel : ViewModelBase, IMapSize
         _windowService.ShowWindow<MapWindow>(_mapWindowViewModel);
         _mapWindowViewModel.ChangeWindowPosition(_settings.MonitorPosition.X);
 
+        if(_settings.DefaultBackgroundColor == BackgroundColor.Black)
+        {
+            _mapWindowViewModel.BackgroundBitmapSource = BackgroundController.GetBackgroundBitmap().ToBitmapImage();
+        }
+
         if (!_settings.ShowMapWindow)
         {
             _windowService.HideWindow(_mapWindowViewModel);
