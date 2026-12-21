@@ -491,11 +491,20 @@ public class CampaignControllerViewModel : ViewModelBase, IPlayers
         if (e.SettingName == nameof(Settings.Campaigns) && !_isInternalUpdate)
         {
             var tempTokenIdentiefiers = GetTempTokenIdentifiers();
-            var currentCampaign = CurrentCampaign!.Name;
+            var currentCampaign = CurrentCampaign?.Name;
 
             CurrentCampaign = null;
             Campaigns = new(_settings.Campaigns.Clone().OrderBy(c => c.Name));
-            CurrentCampaign = Campaigns.Single(c => c.Name == currentCampaign);
+
+            if(currentCampaign != null)
+            {
+                CurrentCampaign = Campaigns.Single(c => c.Name == currentCampaign);
+            }
+            else
+            {
+                CurrentCampaign = Campaigns.FirstOrDefault();
+            }
+
             AddTempTokenIdentifiers(tempTokenIdentiefiers);
 
             NotifyPropertyChange(nameof(Campaigns));
