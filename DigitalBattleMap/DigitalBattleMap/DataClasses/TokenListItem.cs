@@ -23,6 +23,7 @@ public class TokenListItem : PropertyHandler, ITokenLink, ILinkableObject, IDisp
         Conditions = new List<Condition>();
         Visible = true;
         Height = 0;
+        CustomName = string.Empty;
         LinkableObject = new LinkableObject(UpdatePosition);
         LinkableObject.PropertyChanged += LinkableObjectPropertyChanged;
 
@@ -35,6 +36,7 @@ public class TokenListItem : PropertyHandler, ITokenLink, ILinkableObject, IDisp
         MoveToFrontCommand = new RelayCommand(p => MoveToFront());
         MoveToBackCommand = new RelayCommand(p => MoveToBack());
         LinkToTokenCommand = new RelayCommand(p => LinkToDifferentToken());
+        SetCustomNameCommand = new RelayCommand(p => SetCustomName());
         AddToPlayerCommand = new RelayCommand(p => AddToPlayer());
         ExpandConditionsCommand = new RelayCommand(p => ExpandConditions());
     }
@@ -44,6 +46,7 @@ public class TokenListItem : PropertyHandler, ITokenLink, ILinkableObject, IDisp
         Token = token;
         Id = id;
         PlayerName = players.GetPlayerName(GetTokenIdentifier());
+        CustomName = token.Name;    // By default, the custom name is just the token's name
         _tokenLinker = tokenLinker;
         _players = players;
         _multiActions = multiActions;
@@ -60,6 +63,10 @@ public class TokenListItem : PropertyHandler, ITokenLink, ILinkableObject, IDisp
     public event EventHandler OnTokenChanged;
     public event EventHandler<ConditionsChangedEventArgs> OnConditionsChanged;
     public event EventHandler<ZLevelChangedEventArgs> OnZLevelChanged;
+    /// <summary>
+    /// Invoked when the user wants to give the token a custom name.
+    /// </summary>
+    public event EventHandler<CustomNameIntentArgs> OnCustomNameIntent;
 
     public Token Token { get; set; }
     public Point<int> Position { get; set; } = new Point<int>();
@@ -69,6 +76,10 @@ public class TokenListItem : PropertyHandler, ITokenLink, ILinkableObject, IDisp
     public int ZLevel { get; set; }
     public int Initiative { get => Get<int>(); set => Set(value, () => _multiActions?.InitiativeChanged(this)); }
     public int Height { get => Get<int>(); set => Set(value); }
+    /// <summary>
+    /// A custom name for this token, or the token's default name if not customized. Backwards compatible.
+    /// </summary>
+    public string CustomName { get => string.IsNullOrWhiteSpace(Get<string>()) ? Token?.Name ?? string.Empty : Get<string>(); set => Set(value); }
     public TokenHealth Health { get; set; } = new TokenHealth();
     
     [JsonIgnore]
@@ -104,6 +115,8 @@ public class TokenListItem : PropertyHandler, ITokenLink, ILinkableObject, IDisp
     public ICommand MoveToBackCommand { get; set; }
     [JsonIgnore]
     public ICommand LinkToTokenCommand { get; set; }
+    [JsonIgnore]
+    public ICommand SetCustomNameCommand { get; set; }
     [JsonIgnore]
     public ICommand AddToPlayerCommand { get; set; }
     [JsonIgnore]
@@ -294,6 +307,12 @@ public class TokenListItem : PropertyHandler, ITokenLink, ILinkableObject, IDisp
         {
             LinkableObject.Unlink();
         }
+    }
+
+    private void SetCustomName()
+    {
+        var args = new CustomNameIntentArgs() { CurrentName = CustomName, CustomNameSetter = (value) => CustomName = value };
+        OnCustomNameIntent?.Invoke(this, args);
     }
 
     private void AddToPlayer()
