@@ -13,6 +13,7 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using System.Xml.Linq;
 
 namespace DigitalBattleMap.ViewModels;
 
@@ -172,6 +173,7 @@ public class TokenControllerViewModel : ControllerViewModelBase, ITokenLinker
                     tokenListItem.OnConditionsChanged += TokenConditionsChanged;
                     tokenListItem.OnZLevelChanged += ZLevelChanged;
                     tokenListItem.Position = CalculateStartPosition(index);
+                    tokenListItem.OnCustomNameIntent += SetCustomTokenNameIntent;
 
                     SetPlayerProperties(tokenListItem);
                     TokenList.Add(tokenListItem);
@@ -344,6 +346,7 @@ public class TokenControllerViewModel : ControllerViewModelBase, ITokenLinker
                 tokenListItem.OnConditionsChanged += TokenConditionsChanged;
                 tokenListItem.OnZLevelChanged += ZLevelChanged;
                 tokenListItem.Health.InitializeEditorHp();
+                tokenListItem.OnCustomNameIntent += SetCustomTokenNameIntent;
 
                 SetPlayerProperties(tokenListItem);
                 TokenList.Add(tokenListItem);
@@ -1029,6 +1032,18 @@ public class TokenControllerViewModel : ControllerViewModelBase, ITokenLinker
         if (_players.IsTokenControlledByPlayer(tokenListItem.GetTokenIdentifier()))
         {
             _webCommunication.SendMessage(new ConditionsMessage { TokenIdentifier = e.TokenIdentifier, Conditions = e.NewConditions });
+        }
+    }
+
+    private void SetCustomTokenNameIntent(object? sender, CustomNameIntentArgs e)
+    {
+        var validator = (string name, out string errorMessage) => NameValidations.ValidateNameEdit(name, TokenList.Select(t => t.CustomName).ToList(), e.CurrentName, out errorMessage);
+        var stringInputWindowViewModel = new StringInputWindowViewModel("Set custom name", e.CurrentName, new ValidateStringInputDelegate(validator));
+        _windowService.ShowWindowDialog<StringInputWindow>(stringInputWindowViewModel);
+
+        if (stringInputWindowViewModel.Success)
+        {
+            e.CustomNameSetter.Invoke(stringInputWindowViewModel.Input);
         }
     }
 

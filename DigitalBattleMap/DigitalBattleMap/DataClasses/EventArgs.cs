@@ -31,6 +31,12 @@ public class ConditionsChangedEventArgs : EventArgs
     public List<Condition> NewConditions { get; set; } = new();
 }
 
+public class CustomNameIntentArgs : EventArgs
+{
+    public string CurrentName { get; set; }
+    public Action<string> CustomNameSetter { get; set; }
+}
+
 public class GetConditionsEventArgs : EventArgs
 {
     public TokenIdentifier TokenIdentifier { get; set; } = new();
