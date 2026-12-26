@@ -1,5 +1,6 @@
-﻿<div class="row">
-    <div class="col-md-6">
-        @await Component.InvokeAsync(nameof(CharacterNavigation))
-    </div>
+﻿@{
+    ViewData["Title"] = "Controls";
+}
+<div class="controls-page">
+    @await Component.InvokeAsync(nameof(CharacterNavigation))
 </div>

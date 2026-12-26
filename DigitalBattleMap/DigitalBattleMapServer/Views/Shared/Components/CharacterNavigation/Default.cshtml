@@ -1,188 +1,97 @@
 ﻿@model NavigationComponentViewModel
 
 @using DigitalBattleMap.Common
-<div class="container text-center main-container" id="navigationMain">
-    <div class="card">
-        <div class="card-header">
-            Character Selection
-            <div class="row">
-                <select id="tokens"></select>
+@{
+    var conditions = Enum.GetValues<Condition>().Where(c => c != Condition.Height);
+}
+<div class="surface nav-panel main-container" id="navigationMain">
+    <div class="nav-primary">
+        <div class="nav-panel-header">
+            <label class="eyebrow" for="tokens">Character</label>
+            <select id="tokens" class="select"></select>
+        </div>
+
+        <div class="grid-container">
+            @* TOP *@
+            <button class="btn btn-direction" direction="@Direction.NorthWest" aria-label="Move north-west">
+                <i class="fa fa-arrow-up direction @Direction.NorthWest.ToString()"></i>
+            </button>
+            <button class="btn btn-direction" direction="@Direction.North" aria-label="Move north">
+                <i class="fa fa-arrow-up direction @Direction.North.ToString()"></i>
+            </button>
+            <button class="btn btn-direction" direction="@Direction.NorthEast" aria-label="Move north-east">
+                <i class="fa fa-arrow-up direction @Direction.NorthEast.ToString()"></i>
+            </button>
+
+            @* MIDDLE *@
+            <button class="btn btn-direction" direction="@Direction.West" aria-label="Move west">
+                <i class="fa fa-arrow-up direction @Direction.West.ToString()"></i>
+            </button>
+            <button class="btn btn-orientation" orientation=@Model.Orientation aria-label="Change where you sit relative to the screen">
+                <i class="fa fa-2x @OrientationHelper.GetAwesomeFontIconByOrientation(Model.Orientation)" id="btnOrientation"></i>
+            </button>
+            <button class="btn btn-direction" direction="@Direction.East" aria-label="Move east">
+                <i class="fa fa-arrow-up direction @Direction.East.ToString()"></i>
+            </button>
+
+            @* BOTTOM *@
+            <button class="btn btn-direction" direction="@Direction.SouthWest" aria-label="Move south-west">
+                <i class="fa fa-arrow-up direction @Direction.SouthWest.ToString()"></i>
+            </button>
+            <button class="btn btn-direction" direction="@Direction.South" aria-label="Move south">
+                <i class="fa fa-arrow-up direction @Direction.South.ToString()"></i>
+            </button>
+            <button class="btn btn-direction" direction="@Direction.SouthEast" aria-label="Move south-east">
+                <i class="fa fa-arrow-up direction @Direction.SouthEast.ToString()"></i>
+            </button>
+        </div>
+
+        <div class="height-control-section">
+            <div class="grid-container-height">
+                <div class="input-height-wrap">
+                    <input type="number" step="5" inputmode="numeric" class="input input-height" id="height" placeholder="Height" />
+                    <span class="input-height-unit">ft</span>
+                </div>
+                <button class="btn btn-apply-height">Apply</button>
             </div>
         </div>
-        <div class="card-body">
-            <div class="grid-container">
-                
-                @* TOP *@
-                <button class="btn btn-secondary btn-direction" direction="@Direction.NorthWest">
-                    <i class="fa fa-arrow-up direction @Direction.NorthWest.ToString()"></i>
-                </button>
-                <button class="btn btn-secondary btn-direction" direction="@Direction.North">
-                    <i class="fa fa-arrow-up direction @Direction.North.ToString()"></i>
-                </button>
-                <button class="btn btn-secondary btn-direction" direction="@Direction.NorthEast">
-                    <i class="fa fa-arrow-up direction @Direction.NorthEast.ToString()"></i>
-                </button>
-                
-                @* MIDDLE *@
-                <button class="btn btn-secondary btn-direction" direction="@Direction.West">
-                    <i class="fa fa-arrow-up direction @Direction.West.ToString()"></i>
-                </button>
-                <button class="btn btn-secondary btn-orientation" orientation=@Model.Orientation>
-                    <i class="fa fa-2x @OrientationHelper.GetAwesomeFontIconByOrientation(Model.Orientation)" id="btnOrientation"></i>
-                </button>
-                <button class="btn btn-secondary btn-direction" direction="@Direction.East">
-                    <i class="fa fa-arrow-up direction @Direction.East.ToString()"></i>
-                </button>
-                
-                @* BOTTOM *@
-                <button class="btn btn-secondary btn-direction" direction="@Direction.SouthWest">
-                    <i class="fa fa-arrow-up direction @Direction.SouthWest.ToString()"></i>
-                </button>
-                <button class="btn btn-secondary btn-direction" direction="@Direction.South">
-                    <i class="fa fa-arrow-up direction @Direction.South.ToString()"></i>
-                </button>
-                <button class="btn btn-secondary btn-direction" direction="@Direction.SouthEast">
-                    <i class="fa fa-arrow-up direction @Direction.SouthEast.ToString()"></i>
-                </button>
-            </div>
 
-            <div class="grid-container-collapsible">
-                <button class="btn btn-secondary btn-collapsible-conditions">Conditions</button>
-                <button class="btn btn-secondary btn-open-condition-info" id="btnOpenConditionInfo">
-                    <i class="fa fa-info-circle"></i> Active Conditions
-                </button>
-            </div>
-            <div class="collapsible-conditions-content">
-                <div class="height-control-section">
-                    <div class="grid-container-height">
-                        <input type="number" step="5" class="form-control input-height" id="height" placeholder="Height" />
-                        <button class="btn btn-secondary btn-apply-height">Apply</button>
-                    </div>
-                </div>
-                <div class="divider-section"></div>
-                <div class="grid-container-conditions">
-                    <button class="btn btn-secondary btn-condition" id="btnBaned" condition="@Condition.Baned">
-                        <img class="img-condition" src="~/ConditionIcons/Baned.png" />
-                        <span class="span-condition">Baned</span>
-                    </button>
-                    <button class="btn btn-secondary btn-condition" id="btnBlessed" condition="@Condition.Blessed">
-                        <img class="img-condition" src="~/ConditionIcons/Blessed.png" />
-                        <span class="span-condition">Blessed</span>
-                    </button>
-                    <button class="btn btn-secondary btn-condition" id="btnBlinded" condition="@Condition.Blinded">
-                        <img class="img-condition" src="~/ConditionIcons/Blinded.png" />
-                        <span class="span-condition">Blinded</span>
-                    </button>
-                    <button class="btn btn-secondary btn-condition" id="btnCharmed" condition="@Condition.Charmed">
-                        <img class="img-condition" src="~/ConditionIcons/Charmed.png" />
-                        <span class="span-condition">Charmed</span>
-                    </button>
-                    <button class="btn btn-secondary btn-condition" id="btnConcentration" condition="@Condition.Concentration">
-                        <img class="img-condition" src="~/ConditionIcons/Concentration.png" />
-                        <span class="span-condition">Concentration</span>
-                    </button>
-                    <button class="btn btn-secondary btn-condition" id="btnDeafened" condition="@Condition.Deafened">
-                        <img class="img-condition" src="~/ConditionIcons/Deafened.png" />
-                        <span class="span-condition">Deafened</span>
-                    </button>
-                    <button class="btn btn-secondary btn-condition" id="btnDeath" condition="@Condition.Death">
-                        <img class="img-condition" src="~/ConditionIcons/Death.png" />
-                        <span class="span-condition">Death</span>
-                    </button>
-                    <button class="btn btn-secondary btn-condition" id="btnDodge" condition="@Condition.Dodge">
-                        <img class="img-condition" src="~/ConditionIcons/Dodge.png" />
-                        <span class="span-condition">Dodge</span>
-                    </button>
-                    <button class="btn btn-secondary btn-condition" id="btnExhausted" condition="@Condition.Exhausted">
-                        <img class="img-condition" src="~/ConditionIcons/Exhausted.png" />
-                        <span class="span-condition">Exhausted</span>
-                    </button>
-                    <button class="btn btn-secondary btn-condition" id="btnFlying" condition="@Condition.Flying">
-                        <img class="img-condition" src="~/ConditionIcons/Flying.png" />
-                        <span class="span-condition">Flying</span>
-                    </button>
-                    <button class="btn btn-secondary btn-condition" id="btnFrightened" condition="@Condition.Frightened">
-                        <img class="img-condition" src="~/ConditionIcons/Frightened.png" />
-                        <span class="span-condition">Frightened</span>
-                    </button>
-                    <button class="btn btn-secondary btn-condition" id="btnGrappled" condition="@Condition.Grappled">
-                        <img class="img-condition" src="~/ConditionIcons/Grappled.png" />
-                        <span class="span-condition">Grappled</span>
-                    </button>
-                    <button class="btn btn-secondary btn-condition" id="btnHasted" condition="@Condition.Hasted">
-                        <img class="img-condition" src="~/ConditionIcons/Hasted.png" />
-                        <span class="span-condition">Hasted</span>
-                    </button>
-                    <button class="btn btn-secondary btn-condition" id="btnHex" condition="@Condition.Hex">
-                        <img class="img-condition" src="~/ConditionIcons/Hex.png" />
-                        <span class="span-condition">Hex</span>
-                    </button>
-                    <button class="btn btn-secondary btn-condition" id="btnHighlighted" condition="@Condition.Highlighted">
-                        <img class="img-condition" src="~/ConditionIcons/Highlighted.png" />
-                        <span class="span-condition">Highlighted</span>
-                    </button>
-                    <button class="btn btn-secondary btn-condition" id="btnIncapacitated" condition="@Condition.Incapacitated">
-                        <img class="img-condition" src="~/ConditionIcons/Incapacitated.png" />
-                        <span class="span-condition">Incapacitated</span>
-                    </button>
-                    <button class="btn btn-secondary btn-condition" id="btnInvisible" condition="@Condition.Invisible">
-                        <img class="img-condition" src="~/ConditionIcons/Invisible.png" />
-                        <span class="span-condition">Invisible</span>
-                    </button>
-                    <button class="btn btn-secondary btn-condition" id="btnMark" condition="@Condition.Mark">
-                        <img class="img-condition" src="~/ConditionIcons/Mark.png" />
-                        <span class="span-condition">Mark</span>
-                    </button>
-                    <button class="btn btn-secondary btn-condition" id="btnParalyzed" condition="@Condition.Paralyzed">
-                        <img class="img-condition" src="~/ConditionIcons/Paralyzed.png" />
-                        <span class="span-condition">Paralyzed</span>
-                    </button>
-                    <button class="btn btn-secondary btn-condition" id="btnPetrified" condition="@Condition.Petrified">
-                        <img class="img-condition" src="~/ConditionIcons/Petrified.png" />
-                        <span class="span-condition">Petrified</span>
-                    </button>
-                    <button class="btn btn-secondary btn-condition" id="btnPoisoned" condition="@Condition.Poisoned">
-                        <img class="img-condition" src="~/ConditionIcons/Poisoned.png" />
-                        <span class="span-condition">Poisoned</span>
-                    </button>
-                    <button class="btn btn-secondary btn-condition" id="btnProne" condition="@Condition.Prone">
-                        <img class="img-condition" src="~/ConditionIcons/Prone.png" />
-                        <span class="span-condition">Prone</span>
-                    </button>
-                    <button class="btn btn-secondary btn-condition" id="btnRestrained" condition="@Condition.Restrained">
-                        <img class="img-condition" src="~/ConditionIcons/Restrained.png" />
-                        <span class="span-condition">Restrained</span>
-                    </button>
-                    <button class="btn btn-secondary btn-condition" id="btnStabilized" condition="@Condition.Stabilized">
-                        <img class="img-condition" src="~/ConditionIcons/Stabilized.png" />
-                        <span class="span-condition">Stabilized</span>
-                    </button>
-                    <button class="btn btn-secondary btn-condition" id="btnStunned" condition="@Condition.Stunned">
-                        <img class="img-condition" src="~/ConditionIcons/Stunned.png" />
-                        <span class="span-condition">Stunned</span>
-                    </button>
-                    <button class="btn btn-secondary btn-condition" id="btnUnconcious" condition="@Condition.Unconcious">
-                        <img class="img-condition" src="~/ConditionIcons/Unconcious.png" />
-                        <span class="span-condition">Unconcious</span>
-                    </button>
-                </div>
-            </div>
+        <div class="grid-container-collapsible">
+            <button class="btn btn-collapsible-conditions">
+                Conditions <i class="fa fa-chevron-down" aria-hidden="true"></i>
+            </button>
+            <button class="btn btn-open-condition-info" id="btnOpenConditionInfo">
+                <i class="fa fa-info-circle" aria-hidden="true"></i> Active Conditions
+            </button>
         </div>
     </div>
-    <div id="conditionInfoPanel" class="condition-info-panel">
+
+    <div class="collapsible-conditions-content">
+        <div class="grid-container-conditions">
+            @foreach (var condition in conditions)
+            {
+                <button class="btn btn-condition" id="btn@(condition)" condition="@condition">
+                    <img class="img-condition" src="~/ConditionIcons/@(condition).png" alt="" />
+                    <span class="span-condition">@condition</span>
+                </button>
+            }
+        </div>
+    </div>
+
+    <div id="conditionInfoPanel" class="condition-info-panel" aria-label="Active conditions">
         <div class="condition-info-header">
             <h5>Active Conditions</h5>
-            <button type="button" class="btn-close" id="closeConditionInfo"></button>
+            <button type="button" class="icon-btn" id="closeConditionInfo" aria-label="Close">
+                <i class="fa fa-times" aria-hidden="true"></i>
+            </button>
         </div>
-        <div id="conditionCardsContainer" class="condition-cards-container">
-            <!-- Condition cards will be inserted here -->
-        </div>
+        <div id="conditionCardsContainer" class="condition-cards-container"></div>
     </div>
 </div>
 
-<script src="~/js/signalr/dist/browser/signalr.js"></script>
-<script src="~/js/modules/settingsManager.js"></script>
-<script src="~/js/modules/conditionRenderer.js"></script>
-<script src="~/js/modules/conditionManager.js"></script>
-<script src="~/js/modules/panelManager.js"></script>
-<script src="~/js/components/navigation.js"/>
+<script src="~/js/signalr/dist/browser/signalr.js" asp-append-version="true"></script>
+<script src="~/js/modules/settingsManager.js" asp-append-version="true"></script>
+<script src="~/js/modules/conditionRenderer.js" asp-append-version="true"></script>
+<script src="~/js/modules/conditionManager.js" asp-append-version="true"></script>
+<script src="~/js/modules/panelManager.js" asp-append-version="true"></script>
+<script src="~/js/components/navigation.js" asp-append-version="true"></script>
