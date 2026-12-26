@@ -194,10 +194,36 @@ const ControlsLayout = (() => {
         overlay.style.right = "auto";
     };
 
+    // Overlay height needed to show the main controls (.nav-primary) without scrolling
+    const primaryHeight = () => {
+        const body = document.getElementById("controlsBody");
+        const primary = body.querySelector(".nav-primary");
+        if (!primary) return 0;
+
+        const panelPadding = parseFloat(getComputedStyle(primary.parentElement).paddingBottom) || 0;
+        const overlayBorder = parseFloat(getComputedStyle(overlay).borderBottomWidth) || 0;
+        return primary.getBoundingClientRect().bottom - overlay.getBoundingClientRect().top
+            + body.scrollTop + panelPadding + overlayBorder;
+    };
+
+    // Grow the overlay (and move it up if needed) so the main controls are all visible.
+    // Not saved: it is re-evaluated each time the panel is opened or reset.
+    const fitPrimary = () => {
+        if (!overlay || !overlay.classList.contains("is-open")) return;
+
+        const needed = Math.ceil(primaryHeight());
+        if (needed <= overlay.offsetHeight) return;
+
+        const rect = currentRect();
+        layout = Object.assign({ left: rect.left, top: rect.top }, layout, { height: needed });
+        apply();
+    };
+
     const reset = () => {
         layout = null;
         try { localStorage.removeItem(storageKey); } catch (e) { /* ignore */ }
         ["left", "top", "right", "width", "height", "maxHeight"].forEach(p => overlay.style[p] = "");
+        fitPrimary();
     };
 
     // Shared pointer-drag plumbing for the handle and the resize grip
@@ -248,6 +274,7 @@ const ControlsLayout = (() => {
         init,
         reset,
         restore: () => { if (overlay) apply(); },
+        fitPrimary,
         isOnRightHalf: () => {
             const rect = currentRect();
             return rect.left + rect.width / 2 > parentSize().width / 2;
@@ -263,7 +290,8 @@ $(document).ready(function () {
         type: "GET",
         success: function (result) {
             $("#controlsBody").html(result);
-            
+            ControlsLayout.fitPrimary();
+
             // After controls are loaded, check their initial position and sync the condition panel
             syncConditionPanelPosition();
         },
@@ -284,6 +312,7 @@ $(document).ready(function () {
         $('#controlsOverlay').toggleClass('is-open');
         $('#btnControls').toggleClass('is-active', $('#controlsOverlay').hasClass('is-open'));
         ControlsLayout.restore();
+        ControlsLayout.fitPrimary();
 
         // Sync condition panel position when controls are shown
         if ($('#controlsOverlay').is(':visible')) {
