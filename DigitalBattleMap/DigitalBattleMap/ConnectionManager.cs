@@ -35,6 +35,7 @@ public class ConnectionManager : IWebCommunication
     public event EventHandler<PingEventArgs> OnPing;
 
     private bool _isConnected;
+    private int _isDisconnecting;
     private Queue<MapUpdate> _mapUpdateQueue = new();
     private ConcurrentQueue<IWebMessage> _messageQueue = new();
     private Thread _thread;
@@ -174,22 +175,30 @@ public class ConnectionManager : IWebCommunication
 
     private void Disconnect(bool isConnectionLost)
     {
-        if (!_isConnected)
+        if (!_isConnected || Interlocked.Exchange(ref _isDisconnecting, 1) == 1)
             return;
 
         Task.Run(async () =>
         {
-            await Task.WhenAll(
-                _webHubConnection.StopAsync(),
-                _webHubConnection.DisposeAsync().AsTask(),
+            try
+            {
+                await Task.WhenAll(
+                    _webHubConnection.StopAsync(),
+                    _webHubConnection.DisposeAsync().AsTask(),
 
-                _mapHubConnection.StopAsync(),
-                _mapHubConnection.DisposeAsync().AsTask());
+                    _mapHubConnection.StopAsync(),
+                    _mapHubConnection.DisposeAsync().AsTask());
+            }
+            catch
+            {
+                // The connection is already gone
+            }
 
             _httpClient.Dispose();
 
             _isConnected = false;
             _thread?.Join();
+            _isDisconnecting = 0;
 
             OnDisconnect?.Invoke(this, new DisconnectedEventArgs { IsConnectionLost = isConnectionLost });
         });

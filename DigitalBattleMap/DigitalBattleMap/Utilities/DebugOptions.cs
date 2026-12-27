@@ -2,6 +2,7 @@
 using System.Reflection;
 using System;
 using System.IO;
+using System.Linq;
 
 namespace DigitalBattleMap.Utilities;
 
@@ -31,8 +32,11 @@ public class DebugOptions
     {
         if (ConnectToServer)
         {
-            var method = viewModel.GetType().GetMethod("ServerConnectionButton", BindingFlags.NonPublic | BindingFlags.Instance);
-            method!.Invoke(viewModel, new object[] { });
+            var server = viewModel.Servers.FirstOrDefault();
+            if (server != null)
+            {
+                viewModel.ServerConnectionCommand.Execute(server);
+            }
         }
 
         if (OpenSaveFile != "")

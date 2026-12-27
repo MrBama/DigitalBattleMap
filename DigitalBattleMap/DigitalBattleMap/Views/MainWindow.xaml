@@ -135,23 +135,57 @@
                             <Ellipse Width="10" Height="10" Margin="0 0 8 0" VerticalAlignment="Center">
                                 <Ellipse.Style>
                                     <Style TargetType="Ellipse">
-                                        <Setter Property="Fill" Value="{DynamicResource Brush.Danger}"/>
+                                        <Setter Property="Stroke" Value="{DynamicResource Brush.TextMuted}"/>
+                                        <Setter Property="StrokeThickness" Value="2"/>
                                         <Style.Triggers>
                                             <DataTrigger Binding="{Binding IsServerConnected}" Value="True">
                                                 <Setter Property="Fill" Value="{DynamicResource Brush.Success}"/>
+                                                <Setter Property="StrokeThickness" Value="0"/>
                                             </DataTrigger>
                                         </Style.Triggers>
                                     </Style>
                                 </Ellipse.Style>
                             </Ellipse>
-                            <TextBlock Text="Server ▾"/>
+                            <TextBlock Text="Server" Foreground="{DynamicResource Brush.TextMuted}"/>
+                            <TextBlock Text="{Binding ServerConnectionStatus}" MaxWidth="150" TextTrimming="CharacterEllipsis" Margin="8 0"/>
+                            <TextBlock Text="▾" Foreground="{DynamicResource Brush.TextMuted}"/>
                         </StackPanel>
                     </ToggleButton>
-                    <Popup x:Name="ServerPopup" PlacementTarget="{Binding ElementName=ServerButton}" IsOpen="{Binding IsChecked, ElementName=ServerButton}" StaysOpen="False" AllowsTransparency="True" HorizontalOffset="-150">
-                        <Border Style="{StaticResource PopupCard}" Padding="14" Width="240">
+                    <Popup x:Name="ServerPopup" PlacementTarget="{Binding ElementName=ServerButton}" Placement="Custom" IsOpen="{Binding IsChecked, ElementName=ServerButton}" StaysOpen="False" AllowsTransparency="True">
+                        <Border Style="{StaticResource PopupCard}" Width="400">
                             <StackPanel>
-                                <TextBlock Text="{Binding ServerConnectionStatus}" FontWeight="SemiBold" Margin="0 0 0 10"/>
-                                <Button Content="{Binding ServerConnectionButtonText}" Command="{Binding ServerConnectionCommand}" IsEnabled="{Binding ServerConnectionButtonEnabled}"/>
+                                <TextBlock Text="Servers" FontSize="14" FontWeight="SemiBold" Margin="14 12"/>
+                                <TextBlock Text="No servers yet. Add one in File › Settings › Server." Style="{StaticResource Muted}" Margin="14 0 14 14" Visibility="{Binding Servers.Count, Converter={StaticResource NullToVisible}}"/>
+                                <ScrollViewer MaxHeight="300" VerticalScrollBarVisibility="Auto" Focusable="False">
+                                    <ItemsControl ItemsSource="{Binding Servers}" Focusable="False">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border BorderBrush="{DynamicResource Brush.Separator}" BorderThickness="0 1 0 0" Padding="14 10">
+                                                    <DockPanel>
+                                                        <Button DockPanel.Dock="Right" VerticalAlignment="Center" Margin="10 0 0 0" Content="{Binding ButtonText}" IsEnabled="{Binding IsButtonEnabled}"
+                                                                Command="{Binding DataContext.ServerConnectionCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}">
+                                                            <Button.Style>
+                                                                <Style TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding IsConnected}" Value="True">
+                                                                            <Setter Property="Background" Value="{DynamicResource Brush.Control}"/>
+                                                                            <Setter Property="BorderBrush" Value="{DynamicResource Brush.ControlBorder}"/>
+                                                                            <Setter Property="Foreground" Value="{DynamicResource Brush.Text}"/>
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </Button.Style>
+                                                        </Button>
+                                                        <StackPanel VerticalAlignment="Center">
+                                                            <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
+                                                            <TextBlock Text="{Binding Address}" Style="{StaticResource Muted}" FontSize="12" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Margin="0 2 0 0"/>
+                                                        </StackPanel>
+                                                    </DockPanel>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </ScrollViewer>
                             </StackPanel>
                         </Border>
                     </Popup>

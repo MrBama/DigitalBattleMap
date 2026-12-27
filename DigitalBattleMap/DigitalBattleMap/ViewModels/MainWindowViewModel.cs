@@ -31,6 +31,9 @@ public class MainWindowViewModel : ViewModelBase, IMapSize
     private Timer _pingTimer;
     private MouseCanvasViewModel _pingMouseCanvas = new();
     private int _lastSelectedTool = TabIndex.Tokens;
+    private ServerConnectionState _serverConnectionState;
+    private Server? _currentServer;
+    private Server? _nextServer;
 
     public MainWindowViewModel(IWindowService windowService)
     {
@@ -74,14 +77,13 @@ public class MainWindowViewModel : ViewModelBase, IMapSize
     public double PingPositionY { get => Get<double>(); set => Set(value); }
     public double PingSize { get => Get<double>(); set => Set(value); }
     public bool IsShowMapLocked { get => Get<bool>(); set => Set(value, IsShowMapLockedChanged); }
-    public bool ServerConnectionButtonEnabled { get => Get<bool>(); set => Set(value); }
     public bool IsServerConnected { get => Get<bool>(); set => Set(value); }
     public bool IsMultiMove { get => Get<bool>(); set => Set(value); }
     public bool IsCropActive { get => Get<bool>(); set => Set(value); }
     public bool IsPingVisible { get => Get<bool>(); set => Set(value); }
-    public string ServerConnectionButtonText { get => Get<string>(); set => Set(value); }
     public string ServerConnectionStatus { get => Get<string>(); set => Set(value); }
     public string ControlHintTitle { get => Get<string>(); set => Set(value); }
+    public List<ServerListItemViewModel> Servers { get => Get<List<ServerListItemViewModel>>(); set => Set(value); }
     public List<InfoBlock> ControlHints { get => Get<List<InfoBlock>>(); set => Set(value); }
     public Visibility DrawingCanvasVisibility { get => Get<Visibility>(); set => Set(value); }
     public Visibility FogCanvasVisibility { get => Get<Visibility>(); set => Set(value); }
@@ -135,6 +137,7 @@ public class MainWindowViewModel : ViewModelBase, IMapSize
         _connectionManager.OnConnected += ConnectionManagerConnected;
         _connectionManager.OnDisconnect += ConnectionManagerDisconnected;
         _connectionManager.OnPing += PingFromClient;
+        ReloadServers();
         _applicationUpdater = new ApplicationUpdater(_windowService, _settings);
         _autoSaveTimer = new Timer(Constants.AutoSaveIntervalInMs);
         _autoSaveTimer.Elapsed += AutoSaveMap;
@@ -184,9 +187,8 @@ public class MainWindowViewModel : ViewModelBase, IMapSize
         DrawingCanvasVisibility = Visibility.Hidden;
         MouseInputCanvasVisibility = Visibility.Visible;
         TokenVisibility = Visibility.Hidden;
-        ServerConnectionButtonText = "Connect";
-        ServerConnectionStatus = "Disconnected";
-        ServerConnectionButtonEnabled = true;
+        Servers = new();
+        UpdateServerStatus();
     }
 
     protected override void InitializeCommands()
@@ -200,7 +202,7 @@ public class MainWindowViewModel : ViewModelBase, IMapSize
         MoveMapArrowCommand = new RelayCommand(p => MoveMap((ArrowDirection)p));
         SaveMapCommand = new RelayCommand(p => SaveMap());
         OpenMapCommand = new RelayCommand(p => OpenMap());
-        ServerConnectionCommand = new RelayCommand(p => ServerConnectionButton());
+        ServerConnectionCommand = new RelayCommand(p => ToggleServerConnection(((ServerListItemViewModel)p).Server));
         MapZoomInCommand = new RelayCommand(p => ZoomIn());
         MapZoomOutCommand = new RelayCommand(p => ZoomOut());
         MapCropCommand = new RelayCommand(p => SetCropMode());
@@ -769,30 +771,97 @@ public class MainWindowViewModel : ViewModelBase, IMapSize
         }
     }
 
-    private void ServerConnectionButton()
+    private void ToggleServerConnection(Server server)
     {
-        ServerConnectionButtonEnabled = false;
-
-        if (ServerConnectionStatus == "Disconnected")
+        if (_serverConnectionState == ServerConnectionState.Disconnected)
         {
-            ServerConnectionStatus = "Connecting...";
-            _connectionManager.Connect(_settings.ServerAddress);
+            ConnectToServer(server);
         }
-        else
+        else if (_serverConnectionState == ServerConnectionState.Connected)
         {
-            ServerConnectionStatus = "Disconnecting...";
-            _connectionManager.Disconnect();
+            // When another server is selected, connect to it as soon as the current one is disconnected
+            _nextServer = server == _currentServer ? null : server;
+            DisconnectFromServer();
         }
     }
 
+    private void ConnectToServer(Server server)
+    {
+        SetServerConnectionState(server, ServerConnectionState.Connecting);
+        _connectionManager.Connect(server.Address);
+    }
+
+    private void DisconnectFromServer()
+    {
+        SetServerConnectionState(_currentServer, ServerConnectionState.Disconnecting);
+        _connectionManager.Disconnect();
+    }
+
+    private void SetServerConnectionState(Server? server, ServerConnectionState state)
+    {
+        _currentServer = server;
+        _serverConnectionState = state;
+        UpdateServerStatus();
+    }
+
+    private void UpdateServerStatus()
+    {
+        IsServerConnected = _serverConnectionState == ServerConnectionState.Connected;
+        ServerConnectionStatus = _serverConnectionState switch
+        {
+            ServerConnectionState.Connecting => "Connecting…",
+            ServerConnectionState.Connected => _currentServer!.Name,
+            ServerConnectionState.Disconnecting => "Disconnecting…",
+            _ => "Not connected"
+        };
+
+        foreach (var server in Servers)
+        {
+            server.Update(_currentServer, _serverConnectionState);
+        }
+    }
+
+    private void ReloadServers()
+    {
+        Servers = _settings.Servers.Select(s => new ServerListItemViewModel(s)).ToList();
+        UpdateServerStatus();
+        DisconnectFromRemovedServer();
+    }
+
+    private void DisconnectFromRemovedServer()
+    {
+        // A removed server is no longer in the menu, so it would be impossible to disconnect from it
+        if (_serverConnectionState == ServerConnectionState.Connected && !_settings.Servers.Contains(_currentServer!))
+        {
+            DisconnectFromServer();
+        }
+    }
+
+    // The connection manager raises its events on a background thread
     private void ConnectionManagerDisconnected(object? sender, DisconnectedEventArgs e)
     {
-        ServerConnectionButtonText = "Connect";
-        ServerConnectionButtonEnabled = true;
-        ServerConnectionStatus = "Disconnected";
-        IsServerConnected = false;
+        Application.Current?.Dispatcher.BeginInvoke(() => ServerDisconnected(e.IsConnectionLost));
+    }
 
-        if (e.IsConnectionLost)
+    private void ConnectionManagerConnected(object? sender, EventArgs e)
+    {
+        Application.Current?.Dispatcher.BeginInvoke(ServerConnected);
+    }
+
+    private void ServerDisconnected(bool isConnectionLost)
+    {
+        SetServerConnectionState(null, ServerConnectionState.Disconnected);
+
+        var nextServer = _nextServer;
+        _nextServer = null;
+        if (nextServer != null)
+        {
+            if (_settings.Servers.Contains(nextServer))
+            {
+                ConnectToServer(nextServer);
+            }
+        }
+        else if (isConnectionLost)
         {
             var confirmationWindowViewModel = new ConfirmationWindowViewModel
             {
@@ -801,21 +870,15 @@ public class MainWindowViewModel : ViewModelBase, IMapSize
                 IsRightButtonVisible = false,
                 IsMiddleButtonVisible = true
             };
-
-            Application.Current.Dispatcher.Invoke(() =>
-            {
-                _windowService.ShowWindowDialog<ConfirmationWindow>(confirmationWindowViewModel);
-            });
+            _windowService.ShowWindowDialog<ConfirmationWindow>(confirmationWindowViewModel);
         }
     }
 
-    private void ConnectionManagerConnected(object? sender, EventArgs e)
+    private void ServerConnected()
     {
-        ServerConnectionButtonText = "Disconnect";
-        ServerConnectionButtonEnabled = true;
-        ServerConnectionStatus = "Connected";
-        IsServerConnected = true;
+        SetServerConnectionState(_currentServer, ServerConnectionState.Connected);
         _connectionManager.SendMessage(new PauseMessage() { IsPaused = _mapWindowViewModel.IsPaused });
+        DisconnectFromRemovedServer();
     }
 
     private void UpdatePauseStatus()
@@ -952,6 +1015,10 @@ public class MainWindowViewModel : ViewModelBase, IMapSize
         else if (e.SettingName == nameof(Settings.Theme))
         {
             ThemeManager.Apply(_settings.Theme);
+        }
+        else if (e.SettingName == nameof(Settings.Servers))
+        {
+            ReloadServers();
         }
         else if (e.SettingName == nameof(Settings.IsAutoSaveEnabled))
         {

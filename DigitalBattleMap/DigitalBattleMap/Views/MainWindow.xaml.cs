@@ -3,6 +3,7 @@ using DigitalBattleMap.ViewModels;
 using System;
 using System.Windows;
 using System.Windows.Controls.Primitives;
+using System.Windows.Media;
 
 namespace DigitalBattleMap.Views;
 
@@ -16,6 +17,14 @@ public partial class MainWindow : Window
         InitializeComponent();
         var viewModel = new MainWindowViewModel(windowService);
         DataContext = viewModel;
+        ServerPopup.CustomPopupPlacementCallback = PlaceServerPopup;
+    }
+
+    private CustomPopupPlacement[] PlaceServerPopup(Size popupSize, Size targetSize, Point offset)
+    {
+        var margin = 12 * VisualTreeHelper.GetDpi(this).DpiScaleX;
+        var position = new Point(targetSize.Width - popupSize.Width - margin, targetSize.Height);
+        return new[] { new CustomPopupPlacement(position, PopupPrimaryAxis.Horizontal) };
     }
 
     private void ResizeEncounterPanel(object sender, DragDeltaEventArgs e)

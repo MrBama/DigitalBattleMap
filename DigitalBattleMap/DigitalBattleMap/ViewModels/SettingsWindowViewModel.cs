@@ -24,6 +24,11 @@ public class SettingsWindowViewModel : ViewModelBase
         {
             MonitorPositions.Add(screenPosition);
         }
+
+        foreach (var server in _settings.Servers)
+        {
+            Servers.Add(new ServerSettingViewModel(server, _settings.Save));
+        }
     }
 
     protected override void InitializeCommands()
@@ -31,24 +36,30 @@ public class SettingsWindowViewModel : ViewModelBase
         CheckForUpdatesCommand = new RelayCommand(p => CheckForUpdates());
         DownloadMonsterTokensCommand = new RelayCommand(p => DownloadMonsterTokens());
         WebExtensionsCommand = new RelayCommand(p => ManageWebExtensions());
+        AddServerCommand = new RelayCommand(p => AddServer(), p => Server.TryParseAddress(NewServerAddress, out _));
+        RemoveServerCommand = new RelayCommand(p => RemoveServer((ServerSettingViewModel)p));
         ImportCommand = new RelayCommand(p => Import());
         ExportCommand = new RelayCommand(p => Export());
     }
 
     public ObservableCollection<ScreenPosition> MonitorPositions { get; private set; } = new();
     public ObservableCollection<BackgroundColor> BackgroundColors { get; private set; } = new() { BackgroundColor.Black, BackgroundColor.White };
+    public ObservableCollection<ServerSettingViewModel> Servers { get; private set; } = new();
+    public string NewServerName { get => Get<string>(); set => Set(value); }
+    public string NewServerAddress { get => Get<string>(); set => Set(value); }
     public bool MonsterTokensDownloaded { get; set; }
 
     public ICommand CheckForUpdatesCommand { get; set; }
     public ICommand DownloadMonsterTokensCommand { get; set; }
     public ICommand WebExtensionsCommand { get; set; }
+    public ICommand AddServerCommand { get; set; }
+    public ICommand RemoveServerCommand { get; set; }
     public ICommand ImportCommand { get; set; }
     public ICommand ExportCommand { get; set; }
 
     public string ApplicationVersion => ApplicationUpdater.ApplicationVersion;
     public AppTheme Theme { get => _settings.Theme; set => Save(() => _settings.Theme = value); }
     public int DefaultGridSize { get => _settings.DefaultGridSize; set => Save(() => _settings.DefaultGridSize = Math.Clamp(value, Constants.MinGridSize, Constants.MaxGridSize)); }
-    public string ServerAddress { get => _settings.ServerAddress; set => Save(() => _settings.ServerAddress = value); }
     public ScreenPosition SelectedMonitorPosition { get => _settings.MonitorPosition; set => Save(() => _settings.MonitorPosition = value ?? _settings.MonitorPosition); }
     public BackgroundColor SelectedBackgroundColor { get => _settings.DefaultBackgroundColor; set => Save(() => _settings.DefaultBackgroundColor = value); }
     public bool ShowMapWindow { get => _settings.ShowMapWindow; set => Save(() => _settings.ShowMapWindow = value); }
@@ -86,6 +97,41 @@ public class SettingsWindowViewModel : ViewModelBase
         if(webExtensionsViewModel.InstalledOrUpdatedExtension)
         {
             _settings.Save();
+        }
+    }
+
+    private void AddServer()
+    {
+        if (!Server.TryParseAddress(NewServerAddress, out var address))
+        {
+            return;
+        }
+
+        var name = string.IsNullOrWhiteSpace(NewServerName) ? address : NewServerName.Trim();
+        var server = new Server { Name = name, Address = address };
+        _settings.Servers.Add(server);
+        _settings.Save();
+        Servers.Add(new ServerSettingViewModel(server, _settings.Save));
+
+        NewServerName = "";
+        NewServerAddress = "";
+    }
+
+    private void RemoveServer(ServerSettingViewModel server)
+    {
+        var confirmed = false;
+        var confirmationWindowViewModel = new ConfirmationWindowViewModel
+        {
+            Content = $"Are you sure you want to remove {server.Name}?",
+            LeftButtonAction = () => { confirmed = true; }
+        };
+        _windowService.ShowWindowDialog<ConfirmationWindow>(confirmationWindowViewModel);
+
+        if (confirmed)
+        {
+            _settings.Servers.Remove(server.Server);
+            _settings.Save();
+            Servers.Remove(server);
         }
     }
 

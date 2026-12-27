@@ -24,13 +24,26 @@ public class Settings
     public BackgroundColor DefaultBackgroundColor { get; set; } = BackgroundColor.Black;
     public bool IsAutoSaveEnabled { get; set; } = true;
     public bool IsAutoUpdateEnabled { get; set; } = true;
-    public string ServerAddress { get; set; } = "http://localhost:8000";
+    public List<Server> Servers { get; set; } = new();
     public string CurrentCampaignName { get; set; } = "";
     public string Version { get; set; } = "0";
     public List<Token> CustomTokens { get; set; } = new();
     public List<TokenGroup> TokenGroups { get; set; } = new();
     public List<Campaign> Campaigns { get; set; } = new();
     public Dictionary<string, string> WebExtensionVersions { get; set; } = new();
+
+    // Older versions stored a single server address, it is only read to convert it to a server
+    [JsonProperty("ServerAddress")]
+    private string LegacyServerAddress
+    {
+        set
+        {
+            if (Servers.Count == 0 && Server.TryParseAddress(value, out var address))
+            {
+                Servers.Add(new Server { Name = "Server", Address = address });
+            }
+        }
+    }
 
     public static Settings Load()
     {

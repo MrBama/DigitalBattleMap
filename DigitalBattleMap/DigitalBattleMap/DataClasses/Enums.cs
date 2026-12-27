@@ -25,6 +25,14 @@ public enum MainView
     Background
 }
 
+public enum ServerConnectionState
+{
+    Disconnected,
+    Connecting,
+    Connected,
+    Disconnecting
+}
+
 public enum AppTheme
 {
     Dark,

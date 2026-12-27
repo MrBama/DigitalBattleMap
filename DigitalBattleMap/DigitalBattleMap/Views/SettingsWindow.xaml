@@ -196,14 +196,46 @@
                 <StackPanel Visibility="{Binding SelectedIndex, ElementName=Navigation, Converter={StaticResource EqualsToVisible}, ConverterParameter={StaticResource Page3}}">
                     <TextBlock Text="Server" Style="{StaticResource Heading}" FontSize="24"/>
                     <TextBlock Text="Players at home see the map and move their tokens through the server." Style="{StaticResource Muted}" FontSize="13.5" Margin="0 6 0 22"/>
+                    <TextBlock Text="No servers yet. Add one to let remote players join." Style="{StaticResource Muted}" Margin="0 0 0 16" Visibility="{Binding Servers.Count, Converter={StaticResource NullToVisible}}"/>
+                    <ItemsControl ItemsSource="{Binding Servers}" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource SettingRow}" Padding="0 12">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="2*"/>
+                                            <ColumnDefinition Width="3*"/>
+                                            <ColumnDefinition Width="auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBox Text="{Binding Name, UpdateSourceTrigger=LostFocus}" Margin="0 0 10 0" AutomationProperties.Name="Server name"/>
+                                        <TextBox Grid.Column="1" Text="{Binding Address, UpdateSourceTrigger=LostFocus}" Margin="0 0 10 0" AutomationProperties.Name="Server address"/>
+                                        <Button Grid.Column="2" Style="{StaticResource IconButton}" VerticalAlignment="Center" ToolTip="Remove server" AutomationProperties.Name="Remove server"
+                                                Command="{Binding DataContext.RemoveServerCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}">
+                                            <Path Style="{StaticResource IconSmall}" Data="{StaticResource Icon.Delete}"/>
+                                        </Button>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
                     <Border Style="{StaticResource SettingRow}">
-                        <DockPanel>
-                            <TextBox DockPanel.Dock="Right" VerticalAlignment="Center" Width="320" Text="{Binding ServerAddress, UpdateSourceTrigger=LostFocus}"/>
-                            <StackPanel Margin="0 0 24 0" VerticalAlignment="Center">
-                                <TextBlock Text="Server address" Style="{StaticResource GroupTitle}"/>
-                                <TextBlock Text="Used the next time you connect." Style="{StaticResource Muted}" Margin="0 3 0 0"/>
-                            </StackPanel>
-                        </DockPanel>
+                        <StackPanel>
+                            <TextBlock Text="Add a server" Style="{StaticResource GroupTitle}"/>
+                            <TextBlock Text="Connect to a server with the Server button at the top of the main window." Style="{StaticResource Muted}" Margin="0 3 0 12"/>
+                            <Grid>
+                                <Grid.InputBindings>
+                                    <KeyBinding Key="Enter" Command="{Binding AddServerCommand}"/>
+                                </Grid.InputBindings>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="2*"/>
+                                    <ColumnDefinition Width="3*"/>
+                                    <ColumnDefinition Width="auto"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBox Text="{Binding NewServerName, UpdateSourceTrigger=PropertyChanged}" Tag="Name (optional)" Margin="0 0 10 0" AutomationProperties.Name="Name of the new server"/>
+                                <TextBox Grid.Column="1" Text="{Binding NewServerAddress, UpdateSourceTrigger=PropertyChanged}" Tag="Address, such as 192.168.1.20:5000" Margin="0 0 10 0" AutomationProperties.Name="Address of the new server"/>
+                                <Button Grid.Column="2" Content="Add server" Style="{StaticResource PrimaryButton}" Command="{Binding AddServerCommand}"/>
+                            </Grid>
+                        </StackPanel>
                     </Border>
                 </StackPanel>
 
