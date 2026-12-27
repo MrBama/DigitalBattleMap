@@ -1,4 +1,5 @@
 ﻿using DigitalBattleMap.Utilities;
+using Newtonsoft.Json;
 using System;
 using System.Drawing;
 
@@ -12,6 +13,10 @@ public class Token : PropertyHandler, ICloneable
     public string ImagePath { get; set; } = "";
     public Statblock? Statblock { get; set; }
     public int? Hp { get; set; }
+    [JsonIgnore]
+    public string? Source { get; set; }
+    [JsonIgnore]
+    public string? SourceName => Source != null ? Books.GetName(Source) : null;
 
     public object Clone()
     {
@@ -22,7 +27,8 @@ public class Token : PropertyHandler, ICloneable
             Orientation = Orientation,
             ImagePath = ImagePath,
             Statblock = Statblock?.Clone<Statblock>(),
-            Hp = Hp
+            Hp = Hp,
+            Source = Source
         };
     }
 

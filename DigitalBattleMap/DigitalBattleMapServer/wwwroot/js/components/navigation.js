@@ -24,7 +24,7 @@
     "btnRestrained",
     "btnStabilized",
     "btnStunned",
-    "btnUnconcious"
+    "btnUnconscious"
 ]
 
 const heightCondition = 25;

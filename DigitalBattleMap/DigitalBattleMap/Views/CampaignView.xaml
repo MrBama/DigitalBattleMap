@@ -1,127 +1,109 @@
-﻿<UserControl x:Class="DigitalBattleMap.Views.CampaignView"
+<UserControl x:Class="DigitalBattleMap.Views.CampaignView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
-             xmlns:viewmodels="clr-namespace:DigitalBattleMap.ViewModels" 
-             xmlns:uielements="clr-namespace:DigitalBattleMap.UIElements" xmlns:i="http://schemas.microsoft.com/xaml/behaviors"
-             mc:Ignorable="d" 
-             d:DesignHeight="1080" d:DesignWidth="480"
-             Background="White"
-             FontSize="17">
-    <UserControl.DataContext>
-        <viewmodels:CampaignControllerViewModel/>
-    </UserControl.DataContext>
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:i="http://schemas.microsoft.com/xaml/behaviors"
+             xmlns:viewmodels="clr-namespace:DigitalBattleMap.ViewModels"
+             xmlns:uielements="clr-namespace:DigitalBattleMap.UIElements"
+             mc:Ignorable="d"
+             d:DesignHeight="980" d:DesignWidth="1920"
+             d:DataContext="{d:DesignInstance viewmodels:CampaignControllerViewModel}">
     <UserControl.Resources>
         <uielements:NullToBoolConverter x:Key="NullToBoolConverter"/>
+        <Style x:Key="ColumnHeader" TargetType="DockPanel">
+            <Setter Property="DockPanel.Dock" Value="Top"/>
+            <Setter Property="Margin" Value="16 14 14 10"/>
+            <Setter Property="LastChildFill" Value="False"/>
+        </Style>
+        <Style x:Key="ColumnFooter" TargetType="StackPanel">
+            <Setter Property="DockPanel.Dock" Value="Bottom"/>
+            <Setter Property="Orientation" Value="Horizontal"/>
+            <Setter Property="HorizontalAlignment" Value="Right"/>
+            <Setter Property="Margin" Value="14 10"/>
+        </Style>
     </UserControl.Resources>
-        
-    <!--Campaign editor grid-->
-    <Grid>
-        <Grid.RowDefinitions>
-            <RowDefinition Height="auto"/>
-            <RowDefinition Height="auto"/>
-            <RowDefinition Height="*"/>
-            <RowDefinition Height="auto"/>
-            <RowDefinition Height="auto"/>
-            <RowDefinition Height="*"/>
-            <RowDefinition Height="auto"/>
-            <RowDefinition Height="auto"/>
-            <RowDefinition Height="*"/>
-            <RowDefinition Height="auto"/>
-        </Grid.RowDefinitions>
 
-        <!--Select campaing grid-->
+    <DockPanel Margin="32 24 32 32" MaxWidth="1400">
+        <!--Current campaign-->
+        <DockPanel DockPanel.Dock="Top" Margin="0 0 0 20">
+            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock Text="Current campaign" Style="{StaticResource FieldLabel}" Margin="0 0 12 0"/>
+                <ComboBox Width="260" ItemsSource="{Binding Campaigns}" SelectedItem="{Binding CurrentCampaign}">
+                    <i:Interaction.Triggers>
+                        <i:EventTrigger EventName="SelectionChanged">
+                            <i:InvokeCommandAction Command="{Binding CurrentCampaignChangedCommand}" PassEventArgsToCommand="True"/>
+                        </i:EventTrigger>
+                    </i:Interaction.Triggers>
+                </ComboBox>
+            </StackPanel>
+            <StackPanel>
+                <TextBlock Text="Campaign" Style="{StaticResource Heading}" FontSize="24"/>
+                <TextBlock Text="The players of the current campaign can control their tokens from the website." Style="{StaticResource Muted}" Margin="0 4 0 0"/>
+            </StackPanel>
+        </DockPanel>
+
         <Grid>
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="auto"/>
                 <ColumnDefinition Width="*"/>
-            </Grid.ColumnDefinitions>
-            
-            <Label Content="Current campaign"/>
-            <ComboBox Grid.Column="1" Margin="10 0 0 0" ItemsSource="{Binding Campaigns}" SelectedItem="{Binding CurrentCampaign}" VerticalContentAlignment="Center">
-                <i:Interaction.Triggers>
-                    <i:EventTrigger EventName="SelectionChanged">
-                        <i:InvokeCommandAction Command="{Binding CurrentCampaignChangedCommand}" PassEventArgsToCommand="True"/>
-                    </i:EventTrigger>
-                </i:Interaction.Triggers>
-            </ComboBox>
-        </Grid>
-        
-        <!--Edit campaign grid-->
-        <Label Grid.Row="1" Content="Campaigns" Margin="0 10 0 0"/>
-        <ListView Grid.Row="2" Margin="0 10 0 0" ItemsSource="{Binding Campaigns}" SelectedItem="{Binding SelectedCampaign}">
-            <ListView.ItemTemplate>
-                <DataTemplate>
-                    <Grid>
-                        <Label Content="{Binding Name}"/>
-                    </Grid>
-                </DataTemplate>
-            </ListView.ItemTemplate>
-        </ListView>
-        <Grid Grid.Row="3" Margin="0 10 0 0">
-            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="16"/>
                 <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="16"/>
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
 
-            <Button Content="Remove" Margin="0 0 5 0" Command="{Binding RemoveCampaignCommand}" IsEnabled="{Binding SelectedCampaign, Converter={StaticResource NullToBoolConverter}}"/>
-            <Button Grid.Column="1" Content="Edit" Margin="5 0 5 0" Command="{Binding EditCampaignCommand}" IsEnabled="{Binding SelectedCampaign, Converter={StaticResource NullToBoolConverter}}"/>
-            <Button Grid.Column="2" Content="Add" Margin="5 0 0 0" Command="{Binding AddCampaignCommand}"/>
+            <!--Campaigns-->
+            <Border Style="{StaticResource Card}">
+                <DockPanel>
+                    <DockPanel Style="{StaticResource ColumnHeader}">
+                        <TextBlock Text="Campaigns" Style="{StaticResource GroupTitle}" VerticalAlignment="Center"/>
+                        <Button DockPanel.Dock="Right" Content="+ Add campaign" Command="{Binding AddCampaignCommand}"/>
+                    </DockPanel>
+                    <StackPanel Style="{StaticResource ColumnFooter}">
+                        <Button Style="{StaticResource DangerButton}" Content="Remove" Margin="0 0 8 0" Command="{Binding RemoveCampaignCommand}" IsEnabled="{Binding SelectedCampaign, Converter={StaticResource NullToBoolConverter}}"/>
+                        <Button Content="Rename" Command="{Binding EditCampaignCommand}" IsEnabled="{Binding SelectedCampaign, Converter={StaticResource NullToBoolConverter}}"/>
+                    </StackPanel>
+                    <ListView Padding="8 0" ItemsSource="{Binding Campaigns}" SelectedItem="{Binding SelectedCampaign}" DisplayMemberPath="Name"/>
+                </DockPanel>
+            </Border>
+
+            <!--Players-->
+            <Border Grid.Column="2" Style="{StaticResource Card}">
+                <DockPanel>
+                    <DockPanel Style="{StaticResource ColumnHeader}">
+                        <TextBlock Text="Players" Style="{StaticResource GroupTitle}" VerticalAlignment="Center"/>
+                        <Button DockPanel.Dock="Right" Content="+ Add player" Command="{Binding AddPlayerCommand}" IsEnabled="{Binding SelectedCampaign, Converter={StaticResource NullToBoolConverter}}"/>
+                    </DockPanel>
+                    <StackPanel Style="{StaticResource ColumnFooter}">
+                        <Button Style="{StaticResource DangerButton}" Content="Remove" Margin="0 0 8 0" Command="{Binding RemovePlayerCommand}" IsEnabled="{Binding SelectedPlayer, Converter={StaticResource NullToBoolConverter}}"/>
+                        <Button Content="Rename" Command="{Binding EditPlayerCommand}" IsEnabled="{Binding SelectedPlayer, Converter={StaticResource NullToBoolConverter}}"/>
+                    </StackPanel>
+                    <ListView Padding="8 0" ItemsSource="{Binding SelectedCampaign.Players}" SelectedItem="{Binding SelectedPlayer}" DisplayMemberPath="Name"/>
+                </DockPanel>
+            </Border>
+
+            <!--Tokens of the selected player-->
+            <Border Grid.Column="4" Style="{StaticResource Card}">
+                <DockPanel>
+                    <DockPanel Style="{StaticResource ColumnHeader}">
+                        <TextBlock Text="Tokens" Style="{StaticResource GroupTitle}" VerticalAlignment="Center"/>
+                        <Button DockPanel.Dock="Right" Content="+ Add token" Command="{Binding AddTokenCommand}" IsEnabled="{Binding SelectedPlayer, Converter={StaticResource NullToBoolConverter}}"/>
+                    </DockPanel>
+                    <StackPanel Style="{StaticResource ColumnFooter}">
+                        <Button Style="{StaticResource DangerButton}" Content="Remove" Command="{Binding RemoveTokenCommand}" IsEnabled="{Binding SelectedToken, Converter={StaticResource NullToBoolConverter}}"/>
+                    </StackPanel>
+                    <ListView Padding="8 0" ItemsSource="{Binding SelectedPlayer.TokenIdentifiers}" SelectedItem="{Binding SelectedToken}">
+                        <ListView.ItemTemplate>
+                            <DataTemplate>
+                                <DockPanel Background="Transparent">
+                                    <TextBlock DockPanel.Dock="Right" Text="{Binding Id, StringFormat=ID {0}}" Style="{StaticResource Muted}"/>
+                                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+                                </DockPanel>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                </DockPanel>
+            </Border>
         </Grid>
-
-        <!--Edit player grid-->
-        <Label Grid.Row="4" Content="Players" Margin="0 10 0 0"/>
-        <ListView Grid.Row="5" Margin="0 10 0 0" ItemsSource="{Binding SelectedCampaign.Players}" SelectedItem="{Binding SelectedPlayer}">
-            <ListView.ItemTemplate>
-                <DataTemplate>
-                    <Grid>
-                        <Label Content="{Binding Name}"/>
-                    </Grid>
-                </DataTemplate>
-            </ListView.ItemTemplate>
-        </ListView>
-        <Grid Grid.Row="6" Margin="0 10 0 0">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="*"/>
-            </Grid.ColumnDefinitions>
-
-            <Button Content="Remove" Margin="0 0 5 0" Command="{Binding RemovePlayerCommand}" IsEnabled="{Binding SelectedPlayer, Converter={StaticResource NullToBoolConverter}}"/>
-            <Button Grid.Column="1" Content="Edit" Margin="5 0 5 0" Command="{Binding EditPlayerCommand}" IsEnabled="{Binding SelectedPlayer, Converter={StaticResource NullToBoolConverter}}"/>
-            <Button Grid.Column="2" Content="Add" Margin="5 0 0 0" Command="{Binding AddPlayerCommand}" IsEnabled="{Binding SelectedCampaign, Converter={StaticResource NullToBoolConverter}}"/>
-        </Grid>
-
-        <!--Edit token grid-->
-        <Label Grid.Row="7" Content="Tokens" Margin="0 10 0 0"/>
-        <ListView Grid.Row="8" Margin="0 10 0 0" ItemsSource="{Binding SelectedPlayer.TokenIdentifiers}" SelectedItem="{Binding SelectedToken}" HorizontalContentAlignment="Stretch">
-            <ListView.ItemTemplate>
-                <DataTemplate>
-                    <Grid>
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="auto"/>
-                                <ColumnDefinition Width="auto"/>
-                            </Grid.ColumnDefinitions>
-                            <Label Content="{Binding Name}"/>
-                            <Label Grid.Column="1" Content="ID:" HorizontalAlignment="Right"/>
-                            <Label Grid.Column="2" Content="{Binding Id}"/>
-                        </Grid>
-                    </Grid>
-                </DataTemplate>
-            </ListView.ItemTemplate>
-        </ListView>
-        <Grid Grid.Row="9" Margin="0 10 0 0">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="*"/>
-            </Grid.ColumnDefinitions>
-
-            <Button Content="Remove" Margin="0 0 5 0" Command="{Binding RemoveTokenCommand}" IsEnabled="{Binding SelectedToken, Converter={StaticResource NullToBoolConverter}}"/>
-            <Button Grid.Column="1" Content="Add" Margin="5 0 0 0" Command="{Binding AddTokenCommand}" IsEnabled="{Binding SelectedPlayer, Converter={StaticResource NullToBoolConverter}}"/>
-        </Grid>
-    </Grid>
+    </DockPanel>
 </UserControl>

@@ -1,250 +1,279 @@
-﻿<UserControl x:Class="DigitalBattleMap.Views.TokenView"
+<UserControl x:Class="DigitalBattleMap.Views.TokenView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
-             xmlns:uielements="clr-namespace:DigitalBattleMap.UIElements" 
-             xmlns:viewmodels="clr-namespace:DigitalBattleMap.ViewModels" 
-             xmlns:enums="clr-namespace:DigitalBattleMap.DataClasses" 
-             xmlns:enumsCommon="clr-namespace:DigitalBattleMap.Common;assembly=Common" 
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:i="http://schemas.microsoft.com/xaml/behaviors"
-             mc:Ignorable="d" 
-             d:DesignHeight="1080" d:DesignWidth="480"
-             Background="White"
-             FontSize="17">
-    <UserControl.DataContext>
-        <viewmodels:TokenControllerViewModel/>
-    </UserControl.DataContext>
+             xmlns:viewmodels="clr-namespace:DigitalBattleMap.ViewModels"
+             xmlns:uielements="clr-namespace:DigitalBattleMap.UIElements"
+             xmlns:enums="clr-namespace:DigitalBattleMap.DataClasses"
+             xmlns:enumsCommon="clr-namespace:DigitalBattleMap.Common;assembly=Common"
+             mc:Ignorable="d"
+             d:DesignHeight="980" d:DesignWidth="380"
+             d:DataContext="{d:DesignInstance viewmodels:TokenControllerViewModel}">
     <UserControl.Resources>
         <uielements:TokenSizeToBoolConverter x:Key="TokenSizeToBoolConverter"/>
         <uielements:TokenOrientationToBoolConverter x:Key="TokenOrientationToBoolConverter"/>
         <uielements:ConditionToBoolConverter x:Key="ConditionToBoolConverter"/>
-        <uielements:NullToBoolConverter x:Key="NullConverter"/>
-        <uielements:StringToVisibilityConverter x:Key="StringToVisibilityConverter"/>
-        <uielements:BoolToVisibilityConverter x:Key="BoolToVisibilityConverter"/>
         <uielements:BoolToVisibilityConverter x:Key="InvertedBoolToVisibilityConverter" IsInverted="True"/>
+        <uielements:HpToWidthConverter x:Key="HpToWidthConverter"/>
+        <uielements:HpToBrushConverter x:Key="HpToBrushConverter"/>
+        <uielements:ConditionToIconConverter x:Key="ConditionToIconConverter"/>
+        <Style x:Key="ConditionChip" TargetType="ToggleButton" BasedOn="{StaticResource Chip}">
+            <Setter Property="ContentTemplate">
+                <Setter.Value>
+                    <DataTemplate>
+                        <StackPanel Orientation="Horizontal">
+                            <Image Width="18" Height="18" Margin="-2 0 6 0" RenderOptions.BitmapScalingMode="HighQuality"
+                                   Source="{Binding CommandParameter, RelativeSource={RelativeSource AncestorType=ToggleButton}, Converter={StaticResource ConditionToIconConverter}}"/>
+                            <TextBlock Text="{Binding}" VerticalAlignment="Center"/>
+                        </StackPanel>
+                    </DataTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </UserControl.Resources>
-    
-    <!--Tokens grid-->
+
+    <!--Encounter panel: the token list with the details or statblock of the selected token below it-->
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="auto"/>
-            <RowDefinition Height="*"/>
-            <RowDefinition Height="auto"/>
-            <RowDefinition Height="auto"/>
-            <RowDefinition Height="auto"/>
+            <RowDefinition Height="2*" MinHeight="120"/>
+            <RowDefinition Height="5"/>
+            <RowDefinition Height="3*" MinHeight="160"/>
         </Grid.RowDefinitions>
-        <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="*"/>
-            <ColumnDefinition Width="auto"/>
-        </Grid.ColumnDefinitions>
 
-        <Button Content="Custom tokens" Command="{Binding CustomTokensCommand}"/>
-        <ListView Grid.Row="1" ItemsSource="{Binding TokenList}" HorizontalContentAlignment="Stretch" Margin="0 10 0 0" SelectedItem="{Binding SelectedToken}" FontSize="14">
+        <Border Height="52" BorderBrush="{DynamicResource Brush.Line}" BorderThickness="0 0 0 1" Padding="14 0 12 0">
+            <DockPanel LastChildFill="False">
+                <TextBlock Text="Encounter" Style="{StaticResource Heading}" FontSize="16" VerticalAlignment="Center"/>
+                <Menu DockPanel.Dock="Right">
+                    <MenuItem Header="More ▾">
+                        <MenuItem Header="Sort initiative" Command="{Binding SortInitiativeCommand}"/>
+                        <Separator/>
+                        <MenuItem Header="Remove all tokens" Style="{StaticResource DangerMenuItem}" Command="{Binding ClearTokensCommand}"/>
+                    </MenuItem>
+                </Menu>
+                <Button DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}" Content="+ Add tokens" Margin="0 0 8 0" VerticalAlignment="Center" Command="{Binding AddTokenCommand}"/>
+                <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Margin="0 0 8 0" IsEnabled="{Binding IsInitiativeDownButtonEnabled}" Command="{Binding TokenDownCommand}" ToolTip="Move down in the list">
+                    <Path Style="{StaticResource IconSmall}" Data="{StaticResource Icon.Down}"/>
+                </Button>
+                <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" IsEnabled="{Binding IsInitiativeUpButtonEnabled}" Command="{Binding TokenUpCommand}" ToolTip="Move up in the list">
+                    <Path Style="{StaticResource IconSmall}" Data="{StaticResource Icon.Up}"/>
+                </Button>
+            </DockPanel>
+        </Border>
+
+        <TextBlock Grid.Row="1" Style="{StaticResource Muted}" Margin="20" TextAlignment="Center" VerticalAlignment="Center" Text="No tokens on the map yet. Use + Add tokens above this list." Visibility="{Binding TokenList.Count, Converter={StaticResource NullToVisible}}"/>
+        <ListView Grid.Row="1" ItemsSource="{Binding TokenList}" Padding="8" SelectedItem="{Binding SelectedToken}" SelectionMode="Extended" IsTextSearchEnabled="False">
             <i:Interaction.Behaviors>
                 <uielements:MultiSelectionBehavior SelectedItems="{Binding SelectedTokens, Mode=TwoWay}" SelectedItemsChangedCommand="{Binding SelectedItemsChangedCommand}"/>
-                <uielements:ScrollIntoViewBehavior />
+                <uielements:ScrollIntoViewBehavior/>
             </i:Interaction.Behaviors>
             <ListView.ItemTemplate>
                 <DataTemplate>
-                    <Grid Background="Transparent">
+                    <Grid Background="Transparent" MinHeight="48" Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=ListView}}">
                         <Grid.ContextMenu>
                             <ContextMenu>
-                                <MenuItem Header="Visible" IsChecked="{Binding Visible}" Command="{Binding TokenVisibilityCommand}"/>
-                                <MenuItem>
+                                <MenuItem Header="Visible" IsChecked="{Binding Visible, Mode=OneWay}" Command="{Binding TokenVisibilityCommand}"/>
+                                <MenuItem StaysOpenOnClick="True">
                                     <MenuItem.Header>
-                                        <Grid>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="auto"/>
-                                                <ColumnDefinition Width="*"/>
-                                            </Grid.ColumnDefinitions>
-                                            <Label Content="Height" Padding="0"/>
-                                            <TextBox Grid.Column="1" MinWidth="50" Margin="5 0 0 0" Text="{Binding Height, UpdateSourceTrigger=PropertyChanged}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <TextBlock Text="Height" VerticalAlignment="Center"/>
+                                            <TextBox Width="60" Margin="10 0 0 0" MinHeight="28" Text="{Binding Height, UpdateSourceTrigger=PropertyChanged}">
                                                 <TextBox.InputBindings>
                                                     <KeyBinding Command="{Binding ConditionHeightCommand}" Key="Enter"/>
                                                 </TextBox.InputBindings>
                                             </TextBox>
-                                        </Grid>
+                                        </StackPanel>
                                     </MenuItem.Header>
                                 </MenuItem>
                                 <MenuItem Header="Size">
-                                    <MenuItem Header="Tiny" IsChecked="{Binding Token.Size, Converter={StaticResource TokenSizeToBoolConverter}, ConverterParameter={x:Static enums:TokenSize.Tiny}}" Command="{Binding TokenSizeChangedCommand}" CommandParameter="{x:Static enums:TokenSize.Tiny}"/>
-                                    <MenuItem Header="Small" IsChecked="{Binding Token.Size, Converter={StaticResource TokenSizeToBoolConverter}, ConverterParameter={x:Static enums:TokenSize.Small}}" Command="{Binding TokenSizeChangedCommand}" CommandParameter="{x:Static enums:TokenSize.Small}"/>
-                                    <MenuItem Header="Medium" IsChecked="{Binding Token.Size, Converter={StaticResource TokenSizeToBoolConverter}, ConverterParameter={x:Static enums:TokenSize.Medium}}" Command="{Binding TokenSizeChangedCommand}" CommandParameter="{x:Static enums:TokenSize.Medium}"/>
-                                    <MenuItem Header="Large" IsChecked="{Binding Token.Size, Converter={StaticResource TokenSizeToBoolConverter}, ConverterParameter={x:Static enums:TokenSize.Large}}" Command="{Binding TokenSizeChangedCommand}" CommandParameter="{x:Static enums:TokenSize.Large}"/>
-                                    <MenuItem Header="Huge" IsChecked="{Binding Token.Size, Converter={StaticResource TokenSizeToBoolConverter}, ConverterParameter={x:Static enums:TokenSize.Huge}}" Command="{Binding TokenSizeChangedCommand}" CommandParameter="{x:Static enums:TokenSize.Huge}"/>
-                                    <MenuItem Header="Gargantuan" IsChecked="{Binding Token.Size, Converter={StaticResource TokenSizeToBoolConverter}, ConverterParameter={x:Static enums:TokenSize.Gargantuan}}" Command="{Binding TokenSizeChangedCommand}" CommandParameter="{x:Static enums:TokenSize.Gargantuan}"/>
+                                    <MenuItem Header="Tiny" IsChecked="{Binding Token.Size, Mode=OneWay, Converter={StaticResource TokenSizeToBoolConverter}, ConverterParameter={x:Static enums:TokenSize.Tiny}}" Command="{Binding TokenSizeChangedCommand}" CommandParameter="{x:Static enums:TokenSize.Tiny}"/>
+                                    <MenuItem Header="Small" IsChecked="{Binding Token.Size, Mode=OneWay, Converter={StaticResource TokenSizeToBoolConverter}, ConverterParameter={x:Static enums:TokenSize.Small}}" Command="{Binding TokenSizeChangedCommand}" CommandParameter="{x:Static enums:TokenSize.Small}"/>
+                                    <MenuItem Header="Medium" IsChecked="{Binding Token.Size, Mode=OneWay, Converter={StaticResource TokenSizeToBoolConverter}, ConverterParameter={x:Static enums:TokenSize.Medium}}" Command="{Binding TokenSizeChangedCommand}" CommandParameter="{x:Static enums:TokenSize.Medium}"/>
+                                    <MenuItem Header="Large" IsChecked="{Binding Token.Size, Mode=OneWay, Converter={StaticResource TokenSizeToBoolConverter}, ConverterParameter={x:Static enums:TokenSize.Large}}" Command="{Binding TokenSizeChangedCommand}" CommandParameter="{x:Static enums:TokenSize.Large}"/>
+                                    <MenuItem Header="Huge" IsChecked="{Binding Token.Size, Mode=OneWay, Converter={StaticResource TokenSizeToBoolConverter}, ConverterParameter={x:Static enums:TokenSize.Huge}}" Command="{Binding TokenSizeChangedCommand}" CommandParameter="{x:Static enums:TokenSize.Huge}"/>
+                                    <MenuItem Header="Gargantuan" IsChecked="{Binding Token.Size, Mode=OneWay, Converter={StaticResource TokenSizeToBoolConverter}, ConverterParameter={x:Static enums:TokenSize.Gargantuan}}" Command="{Binding TokenSizeChangedCommand}" CommandParameter="{x:Static enums:TokenSize.Gargantuan}"/>
                                 </MenuItem>
                                 <MenuItem Header="Orientation">
-                                    <MenuItem Header="North" IsChecked="{Binding Token.Orientation, Converter={StaticResource TokenOrientationToBoolConverter}, ConverterParameter={x:Static enums:TokenOrientation.North}}" Command="{Binding TokenOrientationChangedCommand}" CommandParameter="{x:Static enums:TokenOrientation.North}"/>
-                                    <MenuItem Header="East" IsChecked="{Binding Token.Orientation, Converter={StaticResource TokenOrientationToBoolConverter}, ConverterParameter={x:Static enums:TokenOrientation.East}}" Command="{Binding TokenOrientationChangedCommand}" CommandParameter="{x:Static enums:TokenOrientation.East}"/>
-                                    <MenuItem Header="South" IsChecked="{Binding Token.Orientation, Converter={StaticResource TokenOrientationToBoolConverter}, ConverterParameter={x:Static enums:TokenOrientation.South}}" Command="{Binding TokenOrientationChangedCommand}" CommandParameter="{x:Static enums:TokenOrientation.South}"/>
-                                    <MenuItem Header="West" IsChecked="{Binding Token.Orientation, Converter={StaticResource TokenOrientationToBoolConverter}, ConverterParameter={x:Static enums:TokenOrientation.West}}" Command="{Binding TokenOrientationChangedCommand}" CommandParameter="{x:Static enums:TokenOrientation.West}"/>
+                                    <MenuItem Header="North" IsChecked="{Binding Token.Orientation, Mode=OneWay, Converter={StaticResource TokenOrientationToBoolConverter}, ConverterParameter={x:Static enums:TokenOrientation.North}}" Command="{Binding TokenOrientationChangedCommand}" CommandParameter="{x:Static enums:TokenOrientation.North}"/>
+                                    <MenuItem Header="East" IsChecked="{Binding Token.Orientation, Mode=OneWay, Converter={StaticResource TokenOrientationToBoolConverter}, ConverterParameter={x:Static enums:TokenOrientation.East}}" Command="{Binding TokenOrientationChangedCommand}" CommandParameter="{x:Static enums:TokenOrientation.East}"/>
+                                    <MenuItem Header="South" IsChecked="{Binding Token.Orientation, Mode=OneWay, Converter={StaticResource TokenOrientationToBoolConverter}, ConverterParameter={x:Static enums:TokenOrientation.South}}" Command="{Binding TokenOrientationChangedCommand}" CommandParameter="{x:Static enums:TokenOrientation.South}"/>
+                                    <MenuItem Header="West" IsChecked="{Binding Token.Orientation, Mode=OneWay, Converter={StaticResource TokenOrientationToBoolConverter}, ConverterParameter={x:Static enums:TokenOrientation.West}}" Command="{Binding TokenOrientationChangedCommand}" CommandParameter="{x:Static enums:TokenOrientation.West}"/>
                                 </MenuItem>
+                                <Separator/>
                                 <MenuItem Header="Move to front" Command="{Binding MoveToFrontCommand}"/>
                                 <MenuItem Header="Move to back" Command="{Binding MoveToBackCommand}"/>
                                 <MenuItem Header="Add to player" Command="{Binding AddToPlayerCommand}"/>
                                 <MenuItem Header="{Binding LinkableObject.LinkToTokenButtonText}" Command="{Binding LinkToTokenCommand}"/>
+                                <Separator/>
+                                <!--The menu is outside the list, so the command is found through the Tag of the row. The right click also selects the token-->
+                                <MenuItem Header="Remove" Style="{StaticResource DangerMenuItem}" Command="{Binding PlacementTarget.Tag.RemoveTokenCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
                             </ContextMenu>
                         </Grid.ContextMenu>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="auto"/>
-                            <RowDefinition Height="auto"/>
-                            <RowDefinition Height="auto"/>
-                            <RowDefinition Height="auto"/>
-                        </Grid.RowDefinitions>
-                        
-                        <!--Name and Id grid-->
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="auto"/>
-                                <ColumnDefinition Width="auto"/>
-                            </Grid.ColumnDefinitions>
-                            <Label Content="{Binding Token.Name}" FontWeight="Bold"/>
-                            <Label Grid.Column="1" Content="ID:" HorizontalAlignment="Right" FontWeight="Bold"/>
-                            <Label Grid.Column="2" Content="{Binding Id}" FontWeight="Bold"/>
-                        </Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="auto"/>
+                            <ColumnDefinition Width="auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="auto"/>
+                        </Grid.ColumnDefinitions>
 
-                        <!--Player name and linked to name info grid-->
-                        <Grid Grid.Row="1" Visibility="{Binding IsAdditionalInfoVisible, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter={x:Static Visibility.Collapsed}}">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="auto"/>
-                                <ColumnDefinition Width="auto"/>
-                                <ColumnDefinition Width="auto"/>
-                                <ColumnDefinition Width="auto"/>
-                            </Grid.ColumnDefinitions>
-                            <Label x:Name="PlayerNameLabel" Grid.Column="1" Content="{Binding PlayerName}"
-                                   Visibility="{Binding PlayerName, Converter={StaticResource StringToVisibilityConverter}, ConverterParameter={x:Static Visibility.Collapsed}}"/>
-                            <Image Source="{Binding PlayerBitmapSource}" Height="{Binding ElementName=PlayerNameLabel, Path=ActualHeight}" 
-                                   Visibility="{Binding PlayerName, Converter={StaticResource StringToVisibilityConverter}, ConverterParameter={x:Static Visibility.Collapsed}}"/>
-                            <Label x:Name="LinkedToNameLabel" Grid.Column="3" Content="{Binding LinkableObject.LinkedTokenName}"
-                                   Visibility="{Binding LinkableObject.LinkedTokenName, Converter={StaticResource StringToVisibilityConverter}, ConverterParameter={x:Static Visibility.Collapsed}}"/>
-                            <Image Grid.Column="2" Source="{Binding LinkBitmapSource}" Height="{Binding ElementName=LinkedToNameLabel, Path=ActualHeight}" 
-                                   Visibility="{Binding LinkableObject.LinkedTokenName, Converter={StaticResource StringToVisibilityConverter}, ConverterParameter={x:Static Visibility.Collapsed}}"/>
-                        </Grid>
-                        
-                        <!--Initiative and HP grid-->
-                        <Grid Grid.Row="2" Margin="0 5 0 0">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="auto"/>
-                                <ColumnDefinition Width="auto"/>
-                                <ColumnDefinition Width="auto"/>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="auto"/>
-                                <ColumnDefinition Width="auto"/>
-                                <ColumnDefinition Width="auto"/>
-                                <ColumnDefinition Width="auto"/>
-                            </Grid.ColumnDefinitions>
-                            <Label Content="Initiative"/>
-                            <TextBox Grid.Column="1" VerticalContentAlignment="Center" Margin="5 0 0 0" MinWidth="45" Text="{Binding Initiative, UpdateSourceTrigger=PropertyChanged}"/>
-                            <Button Grid.Column="2" Content="C" Margin="5 0 5 0" Width="{Binding ActualHeight, RelativeSource={RelativeSource self}}" Command="{Binding ExpandConditionsCommand}"/>
-                            <TextBox Grid.Column="4" VerticalContentAlignment="Center" MinWidth="45" Text="{Binding Health.EditorHp, UpdateSourceTrigger=PropertyChanged}" Background="{Binding Health.Color}" 
-                                     Visibility="{Binding RelativeSource={RelativeSource FindAncestor, AncestorType={x:Type UserControl}}, Path=DataContext.HideDungeonMasterFeatures, Converter={StaticResource InvertedBoolToVisibilityConverter}, ConverterParameter={x:Static Visibility.Collapsed}}">
-                                <TextBox.InputBindings>
-                                    <KeyBinding Command="{Binding Health.HpEnterCommand}" Key="Enter" />
-                                    <KeyBinding Command="{Binding Health.HpEscCommand}" Key="Esc" />
-                                    <KeyBinding Command="{Binding Health.CtrlZCommand}" Key="Z" Modifiers="Ctrl"/>
-                                    <KeyBinding Command="{Binding Health.CtrlYCommand}" Key="Y" Modifiers="Ctrl"/>
-                                </TextBox.InputBindings>
-                            </TextBox>
-                            <Label Grid.Column="5" Content="/"
-                                   Visibility="{Binding RelativeSource={RelativeSource FindAncestor, AncestorType={x:Type UserControl}}, Path=DataContext.HideDungeonMasterFeatures, Converter={StaticResource InvertedBoolToVisibilityConverter}, ConverterParameter={x:Static Visibility.Collapsed}}"/>
-                            <TextBox Grid.Column="6" VerticalContentAlignment="Center" MinWidth="45" Text="{Binding Health.EditorMaxHp, UpdateSourceTrigger=PropertyChanged}" Background="{Binding Health.Color}"
-                                     Visibility="{Binding RelativeSource={RelativeSource FindAncestor, AncestorType={x:Type UserControl}}, Path=DataContext.HideDungeonMasterFeatures, Converter={StaticResource InvertedBoolToVisibilityConverter}, ConverterParameter={x:Static Visibility.Collapsed}}">
-                                <TextBox.InputBindings>
-                                    <KeyBinding Command="{Binding Health.MaxHpEnterCommand}" Key="Enter" />
-                                    <KeyBinding Command="{Binding Health.MaxHpEscCommand}" Key="Esc" />
-                                </TextBox.InputBindings>
-                            </TextBox>
-                            <Label Grid.Column="7" Content="HP"
-                                   Visibility="{Binding RelativeSource={RelativeSource FindAncestor, AncestorType={x:Type UserControl}}, Path=DataContext.HideDungeonMasterFeatures, Converter={StaticResource InvertedBoolToVisibilityConverter}, ConverterParameter={x:Static Visibility.Collapsed}}"/>
-                        </Grid>
-
-                        <!--Conditions grid-->
-                        <Grid Grid.Row="3" Visibility="{Binding AreConditionsVisible, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter={x:Static Visibility.Collapsed}}">
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="auto"/>
-                                <RowDefinition Height="auto"/>
-                                <RowDefinition Height="auto"/>
-                                <RowDefinition Height="auto"/>
-                                <RowDefinition Height="auto"/>
-                                <RowDefinition Height="auto"/>
-                                <RowDefinition Height="auto"/>
-                                <RowDefinition Height="auto"/>
-                                <RowDefinition Height="auto"/>
-                                <RowDefinition Height="auto"/>
-                                <RowDefinition Height="auto"/>
-                                <RowDefinition Height="auto"/>
-                                <RowDefinition Height="auto"/>
-                                <RowDefinition Height="auto"/>
-                            </Grid.RowDefinitions>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="*"/>
-                            </Grid.ColumnDefinitions>
-                            <CheckBox Grid.Row="0" Grid.Column="0" Margin="5 10 5 0" Content="Baned" IsChecked="{Binding Conditions, Converter={StaticResource ConditionToBoolConverter}, Mode=OneWay, ConverterParameter={x:Static enumsCommon:Condition.Baned}}" Command="{Binding ConditionChangedCommand}" CommandParameter="{x:Static enumsCommon:Condition.Baned}"/>
-                            <CheckBox Grid.Row="0" Grid.Column="1" Margin="5 10 5 0" Content="Blessed" IsChecked="{Binding Conditions, Converter={StaticResource ConditionToBoolConverter}, Mode=OneWay, ConverterParameter={x:Static enumsCommon:Condition.Blessed}}" Command="{Binding ConditionChangedCommand}" CommandParameter="{x:Static enumsCommon:Condition.Blessed}"/>
-                            <CheckBox Grid.Row="1" Grid.Column="0" Margin="5 10 5 0" Content="Blinded" IsChecked="{Binding Conditions, Converter={StaticResource ConditionToBoolConverter}, Mode=OneWay, ConverterParameter={x:Static enumsCommon:Condition.Blinded}}" Command="{Binding ConditionChangedCommand}" CommandParameter="{x:Static enumsCommon:Condition.Blinded}"/>
-                            <CheckBox Grid.Row="1" Grid.Column="1" Margin="5 10 5 0" Content="Charmed" IsChecked="{Binding Conditions, Converter={StaticResource ConditionToBoolConverter}, Mode=OneWay, ConverterParameter={x:Static enumsCommon:Condition.Charmed}}" Command="{Binding ConditionChangedCommand}" CommandParameter="{x:Static enumsCommon:Condition.Charmed}"/>
-                            <CheckBox Grid.Row="2" Grid.Column="0" Margin="5 10 5 0" Content="Concentration" IsChecked="{Binding Conditions, Converter={StaticResource ConditionToBoolConverter}, Mode=OneWay, ConverterParameter={x:Static enumsCommon:Condition.Concentration}}" Command="{Binding ConditionChangedCommand}" CommandParameter="{x:Static enumsCommon:Condition.Concentration}"/>
-                            <CheckBox Grid.Row="2" Grid.Column="1" Margin="5 10 5 0" Content="Deafened" IsChecked="{Binding Conditions, Converter={StaticResource ConditionToBoolConverter}, Mode=OneWay, ConverterParameter={x:Static enumsCommon:Condition.Deafened}}" Command="{Binding ConditionChangedCommand}" CommandParameter="{x:Static enumsCommon:Condition.Deafened}"/>
-                            <CheckBox Grid.Row="3" Grid.Column="0" Margin="5 10 5 0" Content="Death" IsChecked="{Binding Conditions, Converter={StaticResource ConditionToBoolConverter}, Mode=OneWay, ConverterParameter={x:Static enumsCommon:Condition.Death}}" Command="{Binding ConditionChangedCommand}" CommandParameter="{x:Static enumsCommon:Condition.Death}"/>
-                            <CheckBox Grid.Row="3" Grid.Column="1" Margin="5 10 5 0" Content="Dodge" IsChecked="{Binding Conditions, Converter={StaticResource ConditionToBoolConverter}, Mode=OneWay, ConverterParameter={x:Static enumsCommon:Condition.Dodge}}" Command="{Binding ConditionChangedCommand}" CommandParameter="{x:Static enumsCommon:Condition.Dodge}"/>
-                            <CheckBox Grid.Row="4" Grid.Column="0" Margin="5 10 5 0" Content="Exhausted" IsChecked="{Binding Conditions, Converter={StaticResource ConditionToBoolConverter}, Mode=OneWay, ConverterParameter={x:Static enumsCommon:Condition.Exhausted}}" Command="{Binding ConditionChangedCommand}" CommandParameter="{x:Static enumsCommon:Condition.Exhausted}"/>
-                            <CheckBox Grid.Row="4" Grid.Column="1" Margin="5 10 5 0" Content="Flying" IsChecked="{Binding Conditions, Converter={StaticResource ConditionToBoolConverter}, Mode=OneWay, ConverterParameter={x:Static enumsCommon:Condition.Flying}}" Command="{Binding ConditionChangedCommand}" CommandParameter="{x:Static enumsCommon:Condition.Flying}"/>
-                            <CheckBox Grid.Row="5" Grid.Column="0" Margin="5 10 5 0" Content="Frightened" IsChecked="{Binding Conditions, Converter={StaticResource ConditionToBoolConverter}, Mode=OneWay, ConverterParameter={x:Static enumsCommon:Condition.Frightened}}" Command="{Binding ConditionChangedCommand}" CommandParameter="{x:Static enumsCommon:Condition.Frightened}"/>
-                            <CheckBox Grid.Row="5" Grid.Column="1" Margin="5 10 5 0" Content="Grappled" IsChecked="{Binding Conditions, Converter={StaticResource ConditionToBoolConverter}, Mode=OneWay, ConverterParameter={x:Static enumsCommon:Condition.Grappled}}" Command="{Binding ConditionChangedCommand}" CommandParameter="{x:Static enumsCommon:Condition.Grappled}"/>
-                            <CheckBox Grid.Row="6" Grid.Column="0" Margin="5 10 5 0" Content="Hasted" IsChecked="{Binding Conditions, Converter={StaticResource ConditionToBoolConverter}, Mode=OneWay, ConverterParameter={x:Static enumsCommon:Condition.Hasted}}" Command="{Binding ConditionChangedCommand}" CommandParameter="{x:Static enumsCommon:Condition.Hasted}"/>
-                            <CheckBox Grid.Row="6" Grid.Column="1" Margin="5 10 5 0" Content="Hex" IsChecked="{Binding Conditions, Converter={StaticResource ConditionToBoolConverter}, Mode=OneWay, ConverterParameter={x:Static enumsCommon:Condition.Hex}}" Command="{Binding ConditionChangedCommand}" CommandParameter="{x:Static enumsCommon:Condition.Hex}"/>
-                            <CheckBox Grid.Row="7" Grid.Column="0" Margin="5 10 5 0" Content="Highlighted" IsChecked="{Binding Conditions, Converter={StaticResource ConditionToBoolConverter}, Mode=OneWay, ConverterParameter={x:Static enumsCommon:Condition.Highlighted}}" Command="{Binding ConditionChangedCommand}" CommandParameter="{x:Static enumsCommon:Condition.Highlighted}"/>
-                            <CheckBox Grid.Row="7" Grid.Column="1" Margin="5 10 5 0" Content="Incapacitated" IsChecked="{Binding Conditions, Converter={StaticResource ConditionToBoolConverter}, Mode=OneWay, ConverterParameter={x:Static enumsCommon:Condition.Incapacitated}}" Command="{Binding ConditionChangedCommand}" CommandParameter="{x:Static enumsCommon:Condition.Incapacitated}"/>
-                            <CheckBox Grid.Row="8" Grid.Column="0" Margin="5 10 5 0" Content="Invisible" IsChecked="{Binding Conditions, Converter={StaticResource ConditionToBoolConverter}, Mode=OneWay, ConverterParameter={x:Static enumsCommon:Condition.Invisible}}" Command="{Binding ConditionChangedCommand}" CommandParameter="{x:Static enumsCommon:Condition.Invisible}"/>
-                            <CheckBox Grid.Row="8" Grid.Column="1" Margin="5 10 5 0" Content="Mark" IsChecked="{Binding Conditions, Converter={StaticResource ConditionToBoolConverter}, Mode=OneWay, ConverterParameter={x:Static enumsCommon:Condition.Mark}}" Command="{Binding ConditionChangedCommand}" CommandParameter="{x:Static enumsCommon:Condition.Mark}"/>
-                            <CheckBox Grid.Row="9" Grid.Column="0" Margin="5 10 5 0" Content="Paralyzed" IsChecked="{Binding Conditions, Converter={StaticResource ConditionToBoolConverter}, Mode=OneWay, ConverterParameter={x:Static enumsCommon:Condition.Paralyzed}}" Command="{Binding ConditionChangedCommand}" CommandParameter="{x:Static enumsCommon:Condition.Paralyzed}"/>
-                            <CheckBox Grid.Row="9" Grid.Column="1" Margin="5 10 5 0" Content="Petrified" IsChecked="{Binding Conditions, Converter={StaticResource ConditionToBoolConverter}, Mode=OneWay, ConverterParameter={x:Static enumsCommon:Condition.Petrified}}" Command="{Binding ConditionChangedCommand}" CommandParameter="{x:Static enumsCommon:Condition.Petrified}"/>
-                            <CheckBox Grid.Row="10" Grid.Column="0" Margin="5 10 5 0" Content="Poisoned" IsChecked="{Binding Conditions, Converter={StaticResource ConditionToBoolConverter}, Mode=OneWay, ConverterParameter={x:Static enumsCommon:Condition.Poisoned}}" Command="{Binding ConditionChangedCommand}" CommandParameter="{x:Static enumsCommon:Condition.Poisoned}"/>
-                            <CheckBox Grid.Row="10" Grid.Column="1" Margin="5 10 5 0" Content="Prone" IsChecked="{Binding Conditions, Converter={StaticResource ConditionToBoolConverter}, Mode=OneWay, ConverterParameter={x:Static enumsCommon:Condition.Prone}}" Command="{Binding ConditionChangedCommand}" CommandParameter="{x:Static enumsCommon:Condition.Prone}"/>
-                            <CheckBox Grid.Row="11" Grid.Column="0" Margin="5 10 5 0" Content="Restrained" IsChecked="{Binding Conditions, Converter={StaticResource ConditionToBoolConverter}, Mode=OneWay, ConverterParameter={x:Static enumsCommon:Condition.Restrained}}" Command="{Binding ConditionChangedCommand}" CommandParameter="{x:Static enumsCommon:Condition.Restrained}"/>
-                            <CheckBox Grid.Row="11" Grid.Column="1" Margin="5 10 5 0" Content="Stabilized" IsChecked="{Binding Conditions, Converter={StaticResource ConditionToBoolConverter}, Mode=OneWay, ConverterParameter={x:Static enumsCommon:Condition.Stabilized}}" Command="{Binding ConditionChangedCommand}" CommandParameter="{x:Static enumsCommon:Condition.Stabilized}"/>
-                            <CheckBox Grid.Row="12" Grid.Column="0" Margin="5 10 5 0" Content="Stunned" IsChecked="{Binding Conditions, Converter={StaticResource ConditionToBoolConverter}, Mode=OneWay, ConverterParameter={x:Static enumsCommon:Condition.Stunned}}" Command="{Binding ConditionChangedCommand}" CommandParameter="{x:Static enumsCommon:Condition.Stunned}"/>
-                            <CheckBox Grid.Row="12" Grid.Column="1" Margin="5 10 5 0" Content="Unconcious" IsChecked="{Binding Conditions, Converter={StaticResource ConditionToBoolConverter}, Mode=OneWay, ConverterParameter={x:Static enumsCommon:Condition.Unconcious}}" Command="{Binding ConditionChangedCommand}" CommandParameter="{x:Static enumsCommon:Condition.Unconcious}"/>
-                            <Button Grid.Row="13" Grid.Column="0" Grid.ColumnSpan="2" Margin="5 10 5 0" Content="Clear all" Command="{Binding ClearAllConditionsCommand}"/>
-                        </Grid>
+                        <TextBox Style="{StaticResource InlineTextBox}" Width="38" Margin="-6 0 6 0" Padding="0" HorizontalContentAlignment="Center" FontFamily="{StaticResource Font.Heading}" FontWeight="Bold" FontSize="15"
+                                 Text="{Binding Initiative, UpdateSourceTrigger=PropertyChanged}" ToolTip="Initiative"/>
+                        <Ellipse Grid.Column="1" Width="34" Height="34" Stroke="{DynamicResource Brush.ControlBorder}">
+                            <Ellipse.Fill>
+                                <ImageBrush ImageSource="{Binding AvatarBitmapSource}" Stretch="UniformToFill"/>
+                            </Ellipse.Fill>
+                        </Ellipse>
+                        <StackPanel x:Name="NamePanel" Grid.Column="2" Margin="10 4" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Token.Name}" FontSize="14" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Token.Name}"/>
+                            <TextBlock Foreground="{DynamicResource Brush.TextMuted}" FontSize="11.5" TextTrimming="CharacterEllipsis">
+                                <Run Text="{Binding Id, Mode=OneWay, StringFormat=ID {0}}"/><Run x:Name="HiddenRun" Text=""/>
+                            </TextBlock>
+                            <StackPanel Orientation="Horizontal" TextElement.Foreground="{DynamicResource Brush.TextMuted}" TextElement.FontSize="11.5" Visibility="{Binding IsAdditionalInfoVisible, Converter={StaticResource BoolToVisible}}">
+                                <StackPanel Orientation="Horizontal" Margin="0 0 8 0" Visibility="{Binding PlayerName, Converter={StaticResource NotNullToVisible}}">
+                                    <Path Style="{StaticResource IconSmall}" Data="{StaticResource Icon.Player}" Margin="0 0 4 0"/>
+                                    <TextBlock Text="{Binding PlayerName}"/>
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Visibility="{Binding LinkableObject.LinkedTokenName, Converter={StaticResource NotNullToVisible}}">
+                                    <Path Style="{StaticResource IconSmall}" Data="{StaticResource Icon.Link}" Margin="0 0 4 0"/>
+                                    <TextBlock Text="{Binding LinkableObject.LinkedTokenName}"/>
+                                </StackPanel>
+                            </StackPanel>
+                        </StackPanel>
+                        <StackPanel Grid.Column="3" Width="92" VerticalAlignment="Center"
+                                    Visibility="{Binding RelativeSource={RelativeSource FindAncestor, AncestorType={x:Type UserControl}}, Path=DataContext.HideDungeonMasterFeatures, Converter={StaticResource InvertedBoolToVisibilityConverter}, ConverterParameter={x:Static Visibility.Collapsed}}">
+                            <StackPanel>
+                                <TextBlock HorizontalAlignment="Right" FontWeight="SemiBold">
+                                    <Run Text="{Binding Health.Hp, Mode=OneWay, TargetNullValue=–}"/><Run Text=" / "/><Run Text="{Binding Health.MaxHp, Mode=OneWay, TargetNullValue=–}"/>
+                                </TextBlock>
+                                <Border Height="4" CornerRadius="2" Margin="0 4 0 0" Background="{DynamicResource Brush.ControlBorder}">
+                                    <Border HorizontalAlignment="Left" CornerRadius="2">
+                                        <Border.Background>
+                                            <MultiBinding Converter="{StaticResource HpToBrushConverter}">
+                                                <Binding Path="Health.Hp"/>
+                                                <Binding Path="Health.MaxHp"/>
+                                            </MultiBinding>
+                                        </Border.Background>
+                                        <Border.Width>
+                                            <MultiBinding Converter="{StaticResource HpToWidthConverter}">
+                                                <Binding Path="Health.Hp"/>
+                                                <Binding Path="Health.MaxHp"/>
+                                                <Binding Path="ActualWidth" RelativeSource="{RelativeSource AncestorType=Border}"/>
+                                            </MultiBinding>
+                                        </Border.Width>
+                                    </Border>
+                                </Border>
+                                <Border x:Name="HealthPill" Style="{StaticResource Pill}" HorizontalAlignment="Right" Margin="0 4 0 0" Padding="7 0 7 1"
+                                        Background="{DynamicResource Brush.DangerSoft}" BorderBrush="{DynamicResource Brush.DangerBorder}"
+                                        ToolTip="At or below half of the maximum HP" Visibility="{Binding Health.IsBloodied, Converter={StaticResource BoolToVisible}}">
+                                    <TextBlock x:Name="HealthPillText" Text="Bloodied" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource Brush.DangerText}"/>
+                                </Border>
+                            </StackPanel>
+                        </StackPanel>
                     </Grid>
+                    <DataTemplate.Triggers>
+                        <DataTrigger Binding="{Binding Health.Hp}" Value="0">
+                            <Setter TargetName="HealthPillText" Property="Text" Value="Unconscious"/>
+                            <Setter TargetName="HealthPill" Property="ToolTip" Value="At 0 HP"/>
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding Visible}" Value="False">
+                            <Setter TargetName="HiddenRun" Property="Text" Value=" · Hidden from players"/>
+                            <Setter TargetName="NamePanel" Property="Opacity" Value="0.7"/>
+                        </DataTrigger>
+                    </DataTemplate.Triggers>
                 </DataTemplate>
             </ListView.ItemTemplate>
         </ListView>
-        
-        <!--Up, down, undo and redo grid-->
-        <Grid Grid.Row="2" Margin="0 10 0 0">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="auto"/>
-                <RowDefinition Height="auto"/>
-            </Grid.RowDefinitions>
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="*"/>
-            </Grid.ColumnDefinitions>
-            <Button Margin="0 0 7.5 0" Height="{Binding ElementName=AddTokenButton, Path=ActualHeight}" IsEnabled="{Binding IsInitiativeUpButtonEnabled}" Command="{Binding TokenUpCommand}">
-                <Image Source="{Binding MapArrowUpBitmapSource}"/>
-            </Button>
-            <Button Grid.Column="1" Margin="2.5 0 5 0" Height="{Binding ElementName=AddTokenButton, Path=ActualHeight}" IsEnabled="{Binding IsInitiativeDownButtonEnabled}" Command="{Binding TokenDownCommand}">
-                <Image Source="{Binding MapArrowDownBitmapSource}"/>
-            </Button>
-            <Button Grid.Column="2" Margin="5 0 2.5 0" Height="{Binding ElementName=AddTokenButton, Path=ActualHeight}" Command="{Binding UndoTokenMoveCommand}" IsEnabled="{Binding TokenMoveHistory.IsPreviousCommandAvailable}">
-                <Image Source="{Binding UndoBitmapSource}"/>
-            </Button>
-            <Button Grid.Column="3" Margin="7.5 0 0 0" Height="{Binding ElementName=AddTokenButton, Path=ActualHeight}" Command="{Binding RedoTokenMoveCommand}" IsEnabled="{Binding TokenMoveHistory.IsNextCommandAvailable}">
-                <Image Source="{Binding RedoBitmapSource}"/>
-            </Button>
-            <Button x:Name="AddTokenButton" Grid.Row="1" Grid.ColumnSpan="2" Content="Add" Margin="0 10 5 0" Command="{Binding AddTokenCommand}"/>
-            <Button Grid.Row="1" Grid.Column="2" Grid.ColumnSpan="2" Content="Remove" Margin="5 10 0 0" Command="{Binding RemoveTokenCommand}" IsEnabled="{Binding SelectedToken, Converter={StaticResource NullConverter}}"/>
-        </Grid>
-        
-        <Button Grid.Row="3" Content="Sort initiative" Margin="0 10 0 0" Command="{Binding SortInitiativeCommand}"/>
-        <Button Grid.Row="4" Content="Clear" Margin="0 10 0 0" Command="{Binding ClearTokensCommand}"/>
+
+        <GridSplitter Grid.Row="2" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" ResizeDirection="Rows" Cursor="SizeNS"/>
+
+        <!--Selected token-->
+        <TextBlock Grid.Row="3" Style="{StaticResource Muted}" Margin="20" TextAlignment="Center" VerticalAlignment="Center" Text="Select a token on the map or in the list to see its details."
+                   Visibility="{Binding SelectedToken, Converter={StaticResource NullToVisible}}"/>
+        <DockPanel Grid.Row="3" Visibility="{Binding SelectedToken, Converter={StaticResource NotNullToVisible}}">
+            <DockPanel DockPanel.Dock="Top" Margin="14 12 14 10">
+                <Border DockPanel.Dock="Right" Style="{StaticResource Segment}" Margin="10 0 0 0"
+                        Visibility="{Binding HideDungeonMasterFeatures, Converter={StaticResource InvertedBoolToVisibilityConverter}, ConverterParameter={x:Static Visibility.Collapsed}}">
+                    <StackPanel Orientation="Horizontal">
+                        <RadioButton Style="{StaticResource SegmentItem}" Content="Details" IsChecked="{Binding IsStatblockShown, Converter={StaticResource InvertBool}}"/>
+                        <RadioButton Style="{StaticResource SegmentItem}" Content="Statblock" IsChecked="{Binding IsStatblockShown}"/>
+                    </StackPanel>
+                </Border>
+                <TextBlock Text="{Binding SelectedToken.Token.Name}" FontSize="15" FontWeight="Bold" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+            </DockPanel>
+            <Grid>
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Visibility="{Binding IsStatblockShown, Converter={StaticResource InvertedBoolToVisibilityConverter}, ConverterParameter={x:Static Visibility.Collapsed}}">
+                    <StackPanel Margin="14 0 8 12">
+                        <StackPanel DataContext="{Binding SelectedToken.Health}" Margin="0 0 0 16"
+                                    Visibility="{Binding RelativeSource={RelativeSource FindAncestor, AncestorType={x:Type UserControl}}, Path=DataContext.HideDungeonMasterFeatures, Converter={StaticResource InvertedBoolToVisibilityConverter}, ConverterParameter={x:Static Visibility.Collapsed}}">
+                            <TextBlock Text="Hit points" Style="{StaticResource FieldLabel}" Margin="0 0 0 6"/>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBox Width="64" HorizontalContentAlignment="Center" FontWeight="SemiBold" Text="{Binding EditorHp, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Current HP" ToolTip="Type a value, or +5 / -5 to heal or damage. Enter applies, Esc cancels">
+                                    <i:Interaction.Behaviors>
+                                        <uielements:SelectAllBehavior/>
+                                    </i:Interaction.Behaviors>
+                                    <TextBox.InputBindings>
+                                        <KeyBinding Command="{Binding HpEnterCommand}" Key="Enter"/>
+                                        <KeyBinding Command="{Binding HpEscCommand}" Key="Esc"/>
+                                        <KeyBinding Command="{Binding CtrlZCommand}" Key="Z" Modifiers="Ctrl"/>
+                                        <KeyBinding Command="{Binding CtrlYCommand}" Key="Y" Modifiers="Ctrl"/>
+                                    </TextBox.InputBindings>
+                                </TextBox>
+                                <TextBlock Text="of" Style="{StaticResource FieldLabel}" Margin="8 0"/>
+                                <TextBox Width="64" HorizontalContentAlignment="Center" FontWeight="SemiBold" Text="{Binding EditorMaxHp, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Maximum HP" ToolTip="Maximum HP. Enter applies, Esc cancels">
+                                    <i:Interaction.Behaviors>
+                                        <uielements:SelectAllBehavior/>
+                                    </i:Interaction.Behaviors>
+                                    <TextBox.InputBindings>
+                                        <KeyBinding Command="{Binding MaxHpEnterCommand}" Key="Enter"/>
+                                        <KeyBinding Command="{Binding MaxHpEscCommand}" Key="Esc"/>
+                                    </TextBox.InputBindings>
+                                </TextBox>
+                            </StackPanel>
+                            <TextBlock Text="Enter to apply. Use +5 or -5 to heal or damage." Style="{StaticResource Muted}" Margin="0 6 0 0"/>
+                        </StackPanel>
+                        <StackPanel DataContext="{Binding SelectedToken}">
+                            <DockPanel Margin="0 0 0 6">
+                                <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Content="Clear all" Command="{Binding ClearAllConditionsCommand}"/>
+                                <TextBlock Text="Conditions" Style="{StaticResource FieldLabel}"/>
+                            </DockPanel>
+                            <WrapPanel>
+                            <ToggleButton Style="{StaticResource ConditionChip}" Content="Blinded" IsChecked="{Binding Conditions, Mode=OneWay, Converter={StaticResource ConditionToBoolConverter}, ConverterParameter={x:Static enumsCommon:Condition.Blinded}}" Command="{Binding ConditionChangedCommand}" CommandParameter="{x:Static enumsCommon:Condition.Blinded}"/>
+                            <ToggleButton Style="{StaticResource ConditionChip}" Content="Charmed" IsChecked="{Binding Conditions, Mode=OneWay, Converter={StaticResource ConditionToBoolConverter}, ConverterParameter={x:Static enumsCommon:Condition.Charmed}}" Command="{Binding ConditionChangedCommand}" CommandParameter="{x:Static enumsCommon:Condition.Charmed}"/>
+                            <ToggleButton Style="{StaticResource ConditionChip}" Content="Deafened" IsChecked="{Binding Conditions, Mode=OneWay, Converter={StaticResource ConditionToBoolConverter}, ConverterParameter={x:Static enumsCommon:Condition.Deafened}}" Command="{Binding ConditionChangedCommand}" CommandParameter="{x:Static enumsCommon:Condition.Deafened}"/>
+                            <ToggleButton Style="{StaticResource ConditionChip}" Content="Exhausted" IsChecked="{Binding Conditions, Mode=OneWay, Converter={StaticResource ConditionToBoolConverter}, ConverterParameter={x:Static enumsCommon:Condition.Exhausted}}" Command="{Binding ConditionChangedCommand}" CommandParameter="{x:Static enumsCommon:Condition.Exhausted}"/>
+                            <ToggleButton Style="{StaticResource ConditionChip}" Content="Frightened" IsChecked="{Binding Conditions, Mode=OneWay, Converter={StaticResource ConditionToBoolConverter}, ConverterParameter={x:Static enumsCommon:Condition.Frightened}}" Command="{Binding ConditionChangedCommand}" CommandParameter="{x:Static enumsCommon:Condition.Frightened}"/>
+                            <ToggleButton Style="{StaticResource ConditionChip}" Content="Grappled" IsChecked="{Binding Conditions, Mode=OneWay, Converter={StaticResource ConditionToBoolConverter}, ConverterParameter={x:Static enumsCommon:Condition.Grappled}}" Command="{Binding ConditionChangedCommand}" CommandParameter="{x:Static enumsCommon:Condition.Grappled}"/>
+                            <ToggleButton Style="{StaticResource ConditionChip}" Content="Incapacitated" IsChecked="{Binding Conditions, Mode=OneWay, Converter={StaticResource ConditionToBoolConverter}, ConverterParameter={x:Static enumsCommon:Condition.Incapacitated}}" Command="{Binding ConditionChangedCommand}" CommandParameter="{x:Static enumsCommon:Condition.Incapacitated}"/>
+                            <ToggleButton Style="{StaticResource ConditionChip}" Content="Invisible" IsChecked="{Binding Conditions, Mode=OneWay, Converter={StaticResource ConditionToBoolConverter}, ConverterParameter={x:Static enumsCommon:Condition.Invisible}}" Command="{Binding ConditionChangedCommand}" CommandParameter="{x:Static enumsCommon:Condition.Invisible}"/>
+                            <ToggleButton Style="{StaticResource ConditionChip}" Content="Paralyzed" IsChecked="{Binding Conditions, Mode=OneWay, Converter={StaticResource ConditionToBoolConverter}, ConverterParameter={x:Static enumsCommon:Condition.Paralyzed}}" Command="{Binding ConditionChangedCommand}" CommandParameter="{x:Static enumsCommon:Condition.Paralyzed}"/>
+                            <ToggleButton Style="{StaticResource ConditionChip}" Content="Petrified" IsChecked="{Binding Conditions, Mode=OneWay, Converter={StaticResource ConditionToBoolConverter}, ConverterParameter={x:Static enumsCommon:Condition.Petrified}}" Command="{Binding ConditionChangedCommand}" CommandParameter="{x:Static enumsCommon:Condition.Petrified}"/>
+                            <ToggleButton Style="{StaticResource ConditionChip}" Content="Poisoned" IsChecked="{Binding Conditions, Mode=OneWay, Converter={StaticResource ConditionToBoolConverter}, ConverterParameter={x:Static enumsCommon:Condition.Poisoned}}" Command="{Binding ConditionChangedCommand}" CommandParameter="{x:Static enumsCommon:Condition.Poisoned}"/>
+                            <ToggleButton Style="{StaticResource ConditionChip}" Content="Prone" IsChecked="{Binding Conditions, Mode=OneWay, Converter={StaticResource ConditionToBoolConverter}, ConverterParameter={x:Static enumsCommon:Condition.Prone}}" Command="{Binding ConditionChangedCommand}" CommandParameter="{x:Static enumsCommon:Condition.Prone}"/>
+                            <ToggleButton Style="{StaticResource ConditionChip}" Content="Restrained" IsChecked="{Binding Conditions, Mode=OneWay, Converter={StaticResource ConditionToBoolConverter}, ConverterParameter={x:Static enumsCommon:Condition.Restrained}}" Command="{Binding ConditionChangedCommand}" CommandParameter="{x:Static enumsCommon:Condition.Restrained}"/>
+                            <ToggleButton Style="{StaticResource ConditionChip}" Content="Stunned" IsChecked="{Binding Conditions, Mode=OneWay, Converter={StaticResource ConditionToBoolConverter}, ConverterParameter={x:Static enumsCommon:Condition.Stunned}}" Command="{Binding ConditionChangedCommand}" CommandParameter="{x:Static enumsCommon:Condition.Stunned}"/>
+                            <ToggleButton Style="{StaticResource ConditionChip}" Content="Unconscious" IsChecked="{Binding Conditions, Mode=OneWay, Converter={StaticResource ConditionToBoolConverter}, ConverterParameter={x:Static enumsCommon:Condition.Unconscious}}" Command="{Binding ConditionChangedCommand}" CommandParameter="{x:Static enumsCommon:Condition.Unconscious}"/>
+                            <ToggleButton Style="{StaticResource ConditionChip}" Content="Baned" IsChecked="{Binding Conditions, Mode=OneWay, Converter={StaticResource ConditionToBoolConverter}, ConverterParameter={x:Static enumsCommon:Condition.Baned}}" Command="{Binding ConditionChangedCommand}" CommandParameter="{x:Static enumsCommon:Condition.Baned}"/>
+                            <ToggleButton Style="{StaticResource ConditionChip}" Content="Blessed" IsChecked="{Binding Conditions, Mode=OneWay, Converter={StaticResource ConditionToBoolConverter}, ConverterParameter={x:Static enumsCommon:Condition.Blessed}}" Command="{Binding ConditionChangedCommand}" CommandParameter="{x:Static enumsCommon:Condition.Blessed}"/>
+                            <ToggleButton Style="{StaticResource ConditionChip}" Content="Concentration" IsChecked="{Binding Conditions, Mode=OneWay, Converter={StaticResource ConditionToBoolConverter}, ConverterParameter={x:Static enumsCommon:Condition.Concentration}}" Command="{Binding ConditionChangedCommand}" CommandParameter="{x:Static enumsCommon:Condition.Concentration}"/>
+                            <ToggleButton Style="{StaticResource ConditionChip}" Content="Death" IsChecked="{Binding Conditions, Mode=OneWay, Converter={StaticResource ConditionToBoolConverter}, ConverterParameter={x:Static enumsCommon:Condition.Death}}" Command="{Binding ConditionChangedCommand}" CommandParameter="{x:Static enumsCommon:Condition.Death}"/>
+                            <ToggleButton Style="{StaticResource ConditionChip}" Content="Dodge" IsChecked="{Binding Conditions, Mode=OneWay, Converter={StaticResource ConditionToBoolConverter}, ConverterParameter={x:Static enumsCommon:Condition.Dodge}}" Command="{Binding ConditionChangedCommand}" CommandParameter="{x:Static enumsCommon:Condition.Dodge}"/>
+                            <ToggleButton Style="{StaticResource ConditionChip}" Content="Flying" IsChecked="{Binding Conditions, Mode=OneWay, Converter={StaticResource ConditionToBoolConverter}, ConverterParameter={x:Static enumsCommon:Condition.Flying}}" Command="{Binding ConditionChangedCommand}" CommandParameter="{x:Static enumsCommon:Condition.Flying}"/>
+                            <ToggleButton Style="{StaticResource ConditionChip}" Content="Hasted" IsChecked="{Binding Conditions, Mode=OneWay, Converter={StaticResource ConditionToBoolConverter}, ConverterParameter={x:Static enumsCommon:Condition.Hasted}}" Command="{Binding ConditionChangedCommand}" CommandParameter="{x:Static enumsCommon:Condition.Hasted}"/>
+                            <ToggleButton Style="{StaticResource ConditionChip}" Content="Hex" IsChecked="{Binding Conditions, Mode=OneWay, Converter={StaticResource ConditionToBoolConverter}, ConverterParameter={x:Static enumsCommon:Condition.Hex}}" Command="{Binding ConditionChangedCommand}" CommandParameter="{x:Static enumsCommon:Condition.Hex}"/>
+                            <ToggleButton Style="{StaticResource ConditionChip}" Content="Highlighted" IsChecked="{Binding Conditions, Mode=OneWay, Converter={StaticResource ConditionToBoolConverter}, ConverterParameter={x:Static enumsCommon:Condition.Highlighted}}" Command="{Binding ConditionChangedCommand}" CommandParameter="{x:Static enumsCommon:Condition.Highlighted}"/>
+                            <ToggleButton Style="{StaticResource ConditionChip}" Content="Mark" IsChecked="{Binding Conditions, Mode=OneWay, Converter={StaticResource ConditionToBoolConverter}, ConverterParameter={x:Static enumsCommon:Condition.Mark}}" Command="{Binding ConditionChangedCommand}" CommandParameter="{x:Static enumsCommon:Condition.Mark}"/>
+                            <ToggleButton Style="{StaticResource ConditionChip}" Content="Stabilized" IsChecked="{Binding Conditions, Mode=OneWay, Converter={StaticResource ConditionToBoolConverter}, ConverterParameter={x:Static enumsCommon:Condition.Stabilized}}" Command="{Binding ConditionChangedCommand}" CommandParameter="{x:Static enumsCommon:Condition.Stabilized}"/>
+                            </WrapPanel>
+                        </StackPanel>
+                    </StackPanel>
+                </ScrollViewer>
+                <Grid Visibility="{Binding IsStatblockShown, Converter={StaticResource BoolToVisible}}">
+                    <TextBlock Style="{StaticResource Muted}" Margin="20" TextAlignment="Center" VerticalAlignment="Center" Text="This token has no statblock." Visibility="{Binding SelectedToken.Token.Statblock, Converter={StaticResource NullToVisible}}"/>
+                    <uielements:WebViewControl Page="{Binding SelectedToken.Token.Statblock.WebViewPage}" ShowOnlyStatblock="{Binding ShowOnlyStatblock}" ZoomFactor="0.9" Visibility="{Binding SelectedToken.Token.Statblock, Converter={StaticResource NotNullToVisible}}"/>
+                </Grid>
+            </Grid>
+        </DockPanel>
     </Grid>
 </UserControl>

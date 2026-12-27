@@ -288,7 +288,7 @@
         }
       }
     },
-    "Unconcious": {
+    "Unconscious": {
       "versions": {
         "5e": {
           "description": "Incapacitated, prone, unaware; can't move or speak; drop held items; auto-fail Str and Dex saves; attacks against you have advantage; 5ft melee hits are criticals",

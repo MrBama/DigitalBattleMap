@@ -105,9 +105,10 @@ internal class NGonFogShape : FogShape
 
     public override void UpdateControls()
     {
-        var infoBlock1 = new InfoBlock(ControlType.LMB, ControlType.Down, "Start drawing the " + CurrentType.ToString() + " from the center of the start position");
-        var infoBlock2 = new InfoBlock(ControlType.LMB, ControlType.Up, "Complete drawing the " + CurrentType.ToString());
-        var infoBlock3 = new InfoBlock(ControlType.Scroll, "Scroll down to create the Triangle shape, scroll up the increase in edges up to Octagon shape");
-        NotifyControlUpdated(CurrentType.ToString() + " drawing", new List<InfoBlock> { infoBlock1, infoBlock2, infoBlock3 });
+        NotifyControlUpdated($"Fog {CurrentType.ToString().ToLower()}", new List<InfoBlock>
+        {
+            new(ControlType.LMB, "Hold and drag from the center outwards"),
+            new(ControlType.Scroll, "Change the number of sides")
+        });
     }
 }

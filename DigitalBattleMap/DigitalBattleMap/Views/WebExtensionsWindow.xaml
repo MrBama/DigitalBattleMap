@@ -7,9 +7,9 @@
         xmlns:i="http://schemas.microsoft.com/xaml/behaviors" 
         xmlns:uielements="clr-namespace:DigitalBattleMap.UIElements"
         mc:Ignorable="d"
-        Title="WebExtensionsWindow" Width="400" Height="200"
+        Title="Web extensions" Width="400" Height="215"
         WindowStartupLocation="CenterScreen"
-        FontSize="17">
+        Style="{StaticResource DialogWindow}">
     <Window.DataContext>
         <viewmodels:WebExtensionsViewModel/>
     </Window.DataContext>
@@ -19,7 +19,7 @@
         <uielements:BoolToVisibilityConverter x:Key="InvertedBoolToVisibilityConverter" IsInverted="True"/>
     </Window.Resources>
 
-    <Grid Margin="10">
+    <Grid Margin="20">
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*"/>
             <ColumnDefinition Width="*"/>
@@ -34,7 +34,7 @@
         <Label Grid.Column="1" Content="{Binding UBlockOriginVersion}"/>
         <Button Grid.Column="2" Content="Install" Command="{Binding InstallUBlockOriginCommand}" Visibility="{Binding IsUBlockOriginInstalled, Converter={StaticResource InvertedBoolToVisibilityConverter}, ConverterParameter={x:Static Visibility.Collapsed}}"/>
         <Button Grid.Column="2" Content="Update" Command="{Binding UpdateUBlockOriginCommand}" Visibility="{Binding IsUBlockOriginInstalled, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter={x:Static Visibility.Collapsed}}"/>
-        <Button Grid.Row="2" Grid.ColumnSpan="3" Content="Ok">
+        <Button Style="{StaticResource PrimaryButton}" Grid.Row="2" Grid.ColumnSpan="3" Content="Ok">
             <i:Interaction.Triggers>
                 <i:EventTrigger EventName="Click">
                     <i:CallMethodAction MethodName="Close" TargetObject="{Binding RelativeSource={RelativeSource Mode=FindAncestor, AncestorType=Window}}" />

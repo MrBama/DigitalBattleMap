@@ -27,6 +27,6 @@ public enum Condition
     Restrained,
     Stabilized,
     Stunned,
-    Unconcious,
+    Unconscious,
     Height
 }

@@ -41,7 +41,7 @@
     <None Remove="Resources\ConditionIcons\Restrained.png" />
     <None Remove="Resources\ConditionIcons\Stabilized.png" />
     <None Remove="Resources\ConditionIcons\Stunned.png" />
-    <None Remove="Resources\ConditionIcons\Unconcious.png" />
+    <None Remove="Resources\ConditionIcons\Unconscious.png" />
     <None Remove="Resources\Digits\-.png" />
     <None Remove="Resources\Digits\0.png" />
     <None Remove="Resources\Digits\1.png" />
@@ -57,6 +57,7 @@
     <None Remove="Resources\FogEmblem.png" />
     <None Remove="Resources\FogIcons\Circle.png" />
     <None Remove="Resources\FogIcons\Cut.png" />
+    <None Remove="Resources\Books.json" />
     <None Remove="Resources\FogIcons\Delete.png" />
     <None Remove="Resources\FogIcons\Draw.png" />
     <None Remove="Resources\FogIcons\Eye.png" />
@@ -107,7 +108,7 @@
     <EmbeddedResource Include="Resources\ConditionIcons\Restrained.png" />
     <EmbeddedResource Include="Resources\ConditionIcons\Stabilized.png" />
     <EmbeddedResource Include="Resources\ConditionIcons\Stunned.png" />
-    <EmbeddedResource Include="Resources\ConditionIcons\Unconcious.png" />
+    <EmbeddedResource Include="Resources\ConditionIcons\Unconscious.png" />
     <EmbeddedResource Include="Resources\Digits\-.png" />
     <EmbeddedResource Include="Resources\Digits\0.png" />
     <EmbeddedResource Include="Resources\Digits\1.png" />
@@ -133,10 +134,12 @@
     <EmbeddedResource Include="Resources\FogIcons\Zigzag.png" />
     <EmbeddedResource Include="Resources\InfoIcon.png" />
     <EmbeddedResource Include="Resources\LinkIcon.png" />
+    <EmbeddedResource Include="Resources\Books.json" />
     <EmbeddedResource Include="Resources\MonsterTokens.json" />
     <EmbeddedResource Include="Resources\PauseIcon.png" />
     <EmbeddedResource Include="Resources\PlayerIcon.png" />
     <Resource Include="Resources\Ping.gif" />
+    <Resource Include="Resources\Fonts\*.ttf" />
     <EmbeddedResource Include="Resources\RedoIcon.png" />
     <EmbeddedResource Include="Resources\RotateLeft.png" />
     <EmbeddedResource Include="Resources\RotateRight.png" />

@@ -3,7 +3,6 @@ using Markdig;
 using Newtonsoft.Json;
 using System;
 using System.IO;
-using System.Windows;
 
 namespace DigitalBattleMap.DataClasses;
 
@@ -16,19 +15,12 @@ public abstract class Statblock : PropertyHandler, ICloneable
 
     public string Name { get; set; }
     public Type Type { get => GetType(); }
-    public bool IsDisposing { get => Get<bool>(); set => Set(value); }
 
     [JsonIgnore]
     public WebViewPage WebViewPage { get => GetWebViewPage(); }
-    [JsonIgnore]
-    public Visibility RenderVisibility { get => Get<Visibility>(); set => Set(value); }
 
     public abstract void Persist(string name);
     public abstract object Clone();
-    public void Dispose()
-    {
-        IsDisposing = true;
-    }
 
     protected abstract WebViewPage GetWebViewPage();
 }

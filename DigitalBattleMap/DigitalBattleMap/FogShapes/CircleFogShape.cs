@@ -70,8 +70,6 @@ internal class CircleFogShape : FogShape
 
     public override void UpdateControls()
     {
-        var infoBlock1 = new InfoBlock(ControlType.LMB, ControlType.Down, "Start drawing the circle from the center of the start position");
-        var infoBlock2 = new InfoBlock(ControlType.LMB, ControlType.Up, "Complete drawing the circle");
-        NotifyControlUpdated("Circle drawing", new List<InfoBlock> { infoBlock1, infoBlock2 });
+        NotifyControlUpdated("Fog circle", new List<InfoBlock> { new(ControlType.LMB, "Hold and drag from the center outwards") });
     }
 }

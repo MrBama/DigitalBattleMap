@@ -10,9 +10,9 @@
         mc:Ignorable="d"
         MinHeight="200"
         MinWidth="400"
-        Title="ConfirmationWindow"
+        Title="Digital Battle Map"
         SizeToContent="WidthAndHeight"
-        FontSize="17"
+        Style="{StaticResource DialogWindow}"
         WindowStartupLocation="CenterScreen"
         ResizeMode="NoResize">
     <Window.DataContext>
@@ -21,7 +21,7 @@
     <Window.Resources>
         <uielements:BoolToVisibilityConverter x:Key="BoolToVisibilityConverter"/>
     </Window.Resources>
-    <Grid Margin="10">
+    <Grid Margin="20">
         <Grid.RowDefinitions>
             <RowDefinition Height="*"/>
             <RowDefinition Height="auto"/>
@@ -39,21 +39,21 @@
         </Grid.ColumnDefinitions>
 
         <uielements:HyperlinkTextBlock Grid.Row="1" Grid.ColumnSpan="7" Text="{Binding Content}" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0 0 0 25" Padding="5"/>
-        <Button Grid.Row="2" Grid.Column="1" Content="{Binding LeftButtonContent}" Padding="10 5 10 5" Command="{Binding LeftButtonCommand}" Visibility="{Binding IsLeftButtonVisible, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter={x:Static Visibility.Hidden}}">
+        <Button Style="{StaticResource PrimaryButton}" MinWidth="90" Grid.Row="2" Grid.Column="1" Content="{Binding LeftButtonContent}" Command="{Binding LeftButtonCommand}" Visibility="{Binding IsLeftButtonVisible, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter={x:Static Visibility.Hidden}}">
             <i:Interaction.Triggers>
                 <i:EventTrigger EventName="Click">
                     <i:CallMethodAction MethodName="Close" TargetObject="{Binding RelativeSource={RelativeSource Mode=FindAncestor, AncestorType=Window}}" />
                 </i:EventTrigger>
             </i:Interaction.Triggers>
         </Button>
-        <Button Grid.Row="2" Grid.Column="3" Content="{Binding MiddleButtonContent}" Padding="10 5 10 5" Command="{Binding MiddleButtonCommand}" Visibility="{Binding IsMiddleButtonVisible, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter={x:Static Visibility.Hidden}}">
+        <Button Grid.Row="2" Grid.Column="3" Content="{Binding MiddleButtonContent}" MinWidth="90" Command="{Binding MiddleButtonCommand}" Visibility="{Binding IsMiddleButtonVisible, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter={x:Static Visibility.Hidden}}">
             <i:Interaction.Triggers>
                 <i:EventTrigger EventName="Click">
                     <i:CallMethodAction MethodName="Close" TargetObject="{Binding RelativeSource={RelativeSource Mode=FindAncestor, AncestorType=Window}}" />
                 </i:EventTrigger>
             </i:Interaction.Triggers>
         </Button>
-        <Button Grid.Row="2" Grid.Column="5" Content="{Binding RightButtonContent}" Padding="10 5 10 5" Command="{Binding RightButtonCommand}" Visibility="{Binding IsRightButtonVisible, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter={x:Static Visibility.Hidden}}">
+        <Button Grid.Row="2" Grid.Column="5" Content="{Binding RightButtonContent}" MinWidth="90" Command="{Binding RightButtonCommand}" Visibility="{Binding IsRightButtonVisible, Converter={StaticResource BoolToVisibilityConverter}, ConverterParameter={x:Static Visibility.Hidden}}">
             <i:Interaction.Triggers>
                 <i:EventTrigger EventName="Click">
                     <i:CallMethodAction MethodName="Close" TargetObject="{Binding RelativeSource={RelativeSource Mode=FindAncestor, AncestorType=Window}}" />

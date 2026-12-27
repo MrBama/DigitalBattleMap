@@ -7,13 +7,28 @@ public static class TabIndex
     public const int Fog = 2;
     public const int Drawing = 3;
     public const int Tokens = 4;
+    public const int Ping = 5;
+    public const int Ruler = 6;
 }
 
 public static class TabMapIndex
 {
     public const int Map = 0;
     public const int Overview = 1;
-    public const int Statblocks = 2;
+}
+
+public enum MainView
+{
+    Map,
+    Overview,
+    Campaign,
+    Background
+}
+
+public enum AppTheme
+{
+    Dark,
+    Light
 }
 
 public enum ArrowDirection
@@ -63,6 +78,16 @@ public enum DrawingShapeType
     Circle,
     Cone,
     Line
+}
+
+public enum DrawingTool
+{
+    Pen,
+    Rectangle,
+    Circle,
+    Cone,
+    Line,
+    Eraser
 }
 
 public enum FogShapeType

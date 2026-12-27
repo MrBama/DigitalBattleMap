@@ -2,8 +2,10 @@
 using DigitalBattleMap.Interfaces;
 using DigitalBattleMap.Utilities;
 using DigitalBattleMap.Views;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Runtime.CompilerServices;
 using System.Windows.Input;
 
 namespace DigitalBattleMap.ViewModels;
@@ -18,15 +20,6 @@ public class SettingsWindowViewModel : ViewModelBase
         _settings = settings;
         _windowService = windowService;
 
-        DefaultGridSize = _settings.DefaultGridSize;
-        ServerAddress = _settings.ServerAddress;
-        SelectedMonitorPosition = _settings.MonitorPosition;
-        ShowMapWindow = _settings.ShowMapWindow;
-        HideDungeonMasterFeatures = _settings.HideDungeonMasterFeatures;
-        SelectedBackgroundColor = _settings.DefaultBackgroundColor;
-        IsAutoSaveEnabled = _settings.IsAutoSaveEnabled;
-        IsAutoUpdateEnabled = _settings.IsAutoUpdateEnabled;
-
         foreach (var screenPosition in ScreenWrapper.GetScreenPositions())
         {
             MonitorPositions.Add(screenPosition);
@@ -35,7 +28,6 @@ public class SettingsWindowViewModel : ViewModelBase
 
     protected override void InitializeCommands()
     {
-        SaveCommand = new RelayCommand(p => SaveButtonClicked());
         CheckForUpdatesCommand = new RelayCommand(p => CheckForUpdates());
         DownloadMonsterTokensCommand = new RelayCommand(p => DownloadMonsterTokens());
         WebExtensionsCommand = new RelayCommand(p => ManageWebExtensions());
@@ -47,7 +39,6 @@ public class SettingsWindowViewModel : ViewModelBase
     public ObservableCollection<BackgroundColor> BackgroundColors { get; private set; } = new() { BackgroundColor.Black, BackgroundColor.White };
     public bool MonsterTokensDownloaded { get; set; }
 
-    public ICommand SaveCommand { get; set; }
     public ICommand CheckForUpdatesCommand { get; set; }
     public ICommand DownloadMonsterTokensCommand { get; set; }
     public ICommand WebExtensionsCommand { get; set; }
@@ -55,27 +46,23 @@ public class SettingsWindowViewModel : ViewModelBase
     public ICommand ExportCommand { get; set; }
 
     public string ApplicationVersion => ApplicationUpdater.ApplicationVersion;
-    public int DefaultGridSize { get => Get<int>(); set => Set(value); }
-    public string ServerAddress { get => Get<string>(); set => Set(value); }
-    public ScreenPosition SelectedMonitorPosition { get => Get<ScreenPosition>(); set => Set(value); }
-    public BackgroundColor SelectedBackgroundColor { get => Get<BackgroundColor>(); set => Set(value); }
-    public bool ShowMapWindow { get => Get<bool>(); set => Set(value); }
-    public bool HideDungeonMasterFeatures { get => Get<bool>(); set => Set(value); }
-    public bool IsAutoSaveEnabled { get => Get<bool>(); set => Set(value); }
-    public bool IsAutoUpdateEnabled { get => Get<bool>(); set => Set(value); }
+    public AppTheme Theme { get => _settings.Theme; set => Save(() => _settings.Theme = value); }
+    public int DefaultGridSize { get => _settings.DefaultGridSize; set => Save(() => _settings.DefaultGridSize = Math.Clamp(value, Constants.MinGridSize, Constants.MaxGridSize)); }
+    public string ServerAddress { get => _settings.ServerAddress; set => Save(() => _settings.ServerAddress = value); }
+    public ScreenPosition SelectedMonitorPosition { get => _settings.MonitorPosition; set => Save(() => _settings.MonitorPosition = value ?? _settings.MonitorPosition); }
+    public BackgroundColor SelectedBackgroundColor { get => _settings.DefaultBackgroundColor; set => Save(() => _settings.DefaultBackgroundColor = value); }
+    public bool ShowMapWindow { get => _settings.ShowMapWindow; set => Save(() => _settings.ShowMapWindow = value); }
+    public bool HideDungeonMasterFeatures { get => _settings.HideDungeonMasterFeatures; set => Save(() => _settings.HideDungeonMasterFeatures = value); }
+    public bool ShowOnlyStatblock { get => _settings.ShowOnlyStatblock; set => Save(() => _settings.ShowOnlyStatblock = value); }
+    public bool IsAutoSaveEnabled { get => _settings.IsAutoSaveEnabled; set => Save(() => _settings.IsAutoSaveEnabled = value); }
+    public bool IsAutoUpdateEnabled { get => _settings.IsAutoUpdateEnabled; set => Save(() => _settings.IsAutoUpdateEnabled = value); }
 
-    private void SaveButtonClicked()
+    // Every change is applied and saved immediately
+    private void Save(Action change, [CallerMemberName] string propertyName = "")
     {
-        _settings.DefaultGridSize = DefaultGridSize;
-        _settings.ServerAddress = ServerAddress;
-        _settings.MonitorPosition = SelectedMonitorPosition;
-        _settings.ShowMapWindow = ShowMapWindow;
-        _settings.HideDungeonMasterFeatures = HideDungeonMasterFeatures;
-        _settings.DefaultBackgroundColor = SelectedBackgroundColor;
-        _settings.IsAutoSaveEnabled = IsAutoSaveEnabled;
-        _settings.IsAutoUpdateEnabled = IsAutoUpdateEnabled;
-
+        change();
         _settings.Save();
+        NotifyPropertyChange(propertyName);
     }
 
     private void CheckForUpdates()

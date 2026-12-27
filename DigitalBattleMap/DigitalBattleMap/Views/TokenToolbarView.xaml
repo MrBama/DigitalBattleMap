@@ -1,0 +1,71 @@
+<UserControl x:Class="DigitalBattleMap.Views.TokenToolbarView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:i="http://schemas.microsoft.com/xaml/behaviors"
+             xmlns:viewmodels="clr-namespace:DigitalBattleMap.ViewModels"
+             xmlns:uielements="clr-namespace:DigitalBattleMap.UIElements"
+             xmlns:enums="clr-namespace:DigitalBattleMap.DataClasses"
+             xmlns:enumsCommon="clr-namespace:DigitalBattleMap.Common;assembly=Common"
+             mc:Ignorable="d"
+             d:DesignHeight="48" d:DesignWidth="1400"
+             d:DataContext="{d:DesignInstance viewmodels:TokenControllerViewModel}">
+    <UserControl.Resources>
+        <uielements:TokenSizeToBoolConverter x:Key="TokenSizeToBoolConverter"/>
+        <uielements:TokenOrientationToBoolConverter x:Key="TokenOrientationToBoolConverter"/>
+    </UserControl.Resources>
+
+    <!--Settings of the selected token, shown in the bar above the map-->
+    <DockPanel LastChildFill="False">
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+            <Button Style="{StaticResource IconButton}" Command="{Binding UndoTokenMoveCommand}" IsEnabled="{Binding TokenMoveHistory.IsPreviousCommandAvailable}" ToolTip="Undo move">
+                <Path Style="{StaticResource IconSmall}" Data="{StaticResource Icon.Undo}"/>
+            </Button>
+            <Button Style="{StaticResource IconButton}" Command="{Binding RedoTokenMoveCommand}" IsEnabled="{Binding TokenMoveHistory.IsNextCommandAvailable}" ToolTip="Redo move">
+                <Path Style="{StaticResource IconSmall}" Data="{StaticResource Icon.Redo}"/>
+            </Button>
+        </StackPanel>
+
+        <TextBlock Text="Click a token or drag a box to select" Style="{StaticResource Muted}" VerticalAlignment="Center" Visibility="{Binding SelectedToken, Converter={StaticResource NullToVisible}}"/>
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Visibility="{Binding SelectedToken, Converter={StaticResource NotNullToVisible}}">
+            <TextBlock Text="{Binding SelectedToken.Token.Name}" Style="{StaticResource GroupTitle}" FontSize="13.5" VerticalAlignment="Center" MaxWidth="260" TextTrimming="CharacterEllipsis" Margin="0 0 4 0"/>
+            <TextBlock Style="{StaticResource Muted}" VerticalAlignment="Center" Margin="0 0 12 0" Text="{Binding SelectedTokens.Count, StringFormat={}({0} selected)}" Visibility="{Binding IsMultipleTokensSelected, Converter={StaticResource BoolToVisible}}"/>
+            <Menu Margin="4 0 8 0">
+                <MenuItem Header="{Binding SelectedToken.Token.Size}" HeaderStringFormat="{}{0} ▾" ToolTip="Size">
+                    <MenuItem Header="Tiny" IsChecked="{Binding SelectedToken.Token.Size, Mode=OneWay, Converter={StaticResource TokenSizeToBoolConverter}, ConverterParameter={x:Static enums:TokenSize.Tiny}}" Command="{Binding SelectedToken.TokenSizeChangedCommand}" CommandParameter="{x:Static enums:TokenSize.Tiny}"/>
+                    <MenuItem Header="Small" IsChecked="{Binding SelectedToken.Token.Size, Mode=OneWay, Converter={StaticResource TokenSizeToBoolConverter}, ConverterParameter={x:Static enums:TokenSize.Small}}" Command="{Binding SelectedToken.TokenSizeChangedCommand}" CommandParameter="{x:Static enums:TokenSize.Small}"/>
+                    <MenuItem Header="Medium" IsChecked="{Binding SelectedToken.Token.Size, Mode=OneWay, Converter={StaticResource TokenSizeToBoolConverter}, ConverterParameter={x:Static enums:TokenSize.Medium}}" Command="{Binding SelectedToken.TokenSizeChangedCommand}" CommandParameter="{x:Static enums:TokenSize.Medium}"/>
+                    <MenuItem Header="Large" IsChecked="{Binding SelectedToken.Token.Size, Mode=OneWay, Converter={StaticResource TokenSizeToBoolConverter}, ConverterParameter={x:Static enums:TokenSize.Large}}" Command="{Binding SelectedToken.TokenSizeChangedCommand}" CommandParameter="{x:Static enums:TokenSize.Large}"/>
+                    <MenuItem Header="Huge" IsChecked="{Binding SelectedToken.Token.Size, Mode=OneWay, Converter={StaticResource TokenSizeToBoolConverter}, ConverterParameter={x:Static enums:TokenSize.Huge}}" Command="{Binding SelectedToken.TokenSizeChangedCommand}" CommandParameter="{x:Static enums:TokenSize.Huge}"/>
+                    <MenuItem Header="Gargantuan" IsChecked="{Binding SelectedToken.Token.Size, Mode=OneWay, Converter={StaticResource TokenSizeToBoolConverter}, ConverterParameter={x:Static enums:TokenSize.Gargantuan}}" Command="{Binding SelectedToken.TokenSizeChangedCommand}" CommandParameter="{x:Static enums:TokenSize.Gargantuan}"/>
+                </MenuItem>
+            </Menu>
+            <Menu Margin="0 0 8 0">
+                <MenuItem Header="{Binding SelectedToken.Token.Orientation}" HeaderStringFormat="Faces {0} ▾" ToolTip="Orientation">
+                    <MenuItem Header="North" IsChecked="{Binding SelectedToken.Token.Orientation, Mode=OneWay, Converter={StaticResource TokenOrientationToBoolConverter}, ConverterParameter={x:Static enums:TokenOrientation.North}}" Command="{Binding SelectedToken.TokenOrientationChangedCommand}" CommandParameter="{x:Static enums:TokenOrientation.North}"/>
+                    <MenuItem Header="East" IsChecked="{Binding SelectedToken.Token.Orientation, Mode=OneWay, Converter={StaticResource TokenOrientationToBoolConverter}, ConverterParameter={x:Static enums:TokenOrientation.East}}" Command="{Binding SelectedToken.TokenOrientationChangedCommand}" CommandParameter="{x:Static enums:TokenOrientation.East}"/>
+                    <MenuItem Header="South" IsChecked="{Binding SelectedToken.Token.Orientation, Mode=OneWay, Converter={StaticResource TokenOrientationToBoolConverter}, ConverterParameter={x:Static enums:TokenOrientation.South}}" Command="{Binding SelectedToken.TokenOrientationChangedCommand}" CommandParameter="{x:Static enums:TokenOrientation.South}"/>
+                    <MenuItem Header="West" IsChecked="{Binding SelectedToken.Token.Orientation, Mode=OneWay, Converter={StaticResource TokenOrientationToBoolConverter}, ConverterParameter={x:Static enums:TokenOrientation.West}}" Command="{Binding SelectedToken.TokenOrientationChangedCommand}" CommandParameter="{x:Static enums:TokenOrientation.West}"/>
+                </MenuItem>
+            </Menu>
+            <TextBlock Text="Height" Style="{StaticResource FieldLabel}" Margin="4 0 8 0"/>
+            <TextBox Width="56" Margin="0 0 8 0" Text="{Binding SelectedToken.Height, UpdateSourceTrigger=PropertyChanged}" ToolTip="Press Enter to apply">
+                <TextBox.InputBindings>
+                    <KeyBinding Command="{Binding SelectedToken.ConditionHeightCommand}" Key="Enter"/>
+                </TextBox.InputBindings>
+            </TextBox>
+            <ToggleButton Content="Visible" Margin="0 0 8 0" IsChecked="{Binding SelectedToken.Visible, Mode=OneWay}" Command="{Binding SelectedToken.TokenVisibilityCommand}" ToolTip="Show this token to the players"/>
+            <Menu>
+                <MenuItem Header="More ▾">
+                    <MenuItem Header="Move to front" Command="{Binding SelectedToken.MoveToFrontCommand}"/>
+                    <MenuItem Header="Move to back" Command="{Binding SelectedToken.MoveToBackCommand}"/>
+                    <MenuItem Header="Add to player" Command="{Binding SelectedToken.AddToPlayerCommand}"/>
+                    <MenuItem Header="{Binding SelectedToken.LinkableObject.LinkToTokenButtonText}" Command="{Binding SelectedToken.LinkToTokenCommand}"/>
+                    <Separator/>
+                    <MenuItem Header="Remove" Style="{StaticResource DangerMenuItem}" Command="{Binding RemoveTokenCommand}"/>
+                </MenuItem>
+            </Menu>
+        </StackPanel>
+    </DockPanel>
+</UserControl>

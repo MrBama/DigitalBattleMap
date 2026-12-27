@@ -80,17 +80,6 @@ public class FogControllerViewModel : ControllerViewModelBase
     public bool IsCircleChecked { get => Get<bool>(); set => Set(value); }
     public bool IsNGonChecked { get => Get<bool>(); set => Set(value); }
 
-    public BitmapSource DrawIconBitmapSource { get => IO.File.LoadBitmap(Assembly.GetExecutingAssembly().GetManifestResourceStream($"DigitalBattleMap.Resources.FogIcons.Draw.png")).ToBitmapImage(); }
-    public BitmapSource ZigZagIconBitmapSource { get => IO.File.LoadBitmap(Assembly.GetExecutingAssembly().GetManifestResourceStream($"DigitalBattleMap.Resources.FogIcons.Zigzag.png")).ToBitmapImage(); }
-    public BitmapSource SquareIconBitmapSource { get => IO.File.LoadBitmap(Assembly.GetExecutingAssembly().GetManifestResourceStream($"DigitalBattleMap.Resources.FogIcons.Square.png")).ToBitmapImage(); }
-    public BitmapSource CircleIconBitmapSource { get => IO.File.LoadBitmap(Assembly.GetExecutingAssembly().GetManifestResourceStream($"DigitalBattleMap.Resources.FogIcons.Circle.png")).ToBitmapImage(); }
-    public BitmapSource NGonIconBitmapSource { get => IO.File.LoadBitmap(Assembly.GetExecutingAssembly().GetManifestResourceStream($"DigitalBattleMap.Resources.FogIcons.NGon.png")).ToBitmapImage(); }
-
-    public BitmapSource FillIconBitmapSource { get => IO.File.LoadBitmap(Assembly.GetExecutingAssembly().GetManifestResourceStream($"DigitalBattleMap.Resources.FogIcons.Fill.png")).ToBitmapImage(); }
-    public BitmapSource CutIconBitmapSource { get => IO.File.LoadBitmap(Assembly.GetExecutingAssembly().GetManifestResourceStream($"DigitalBattleMap.Resources.FogIcons.Cut.png")).ToBitmapImage(); }
-    public BitmapSource SeeIconBitmapSource { get => IO.File.LoadBitmap(Assembly.GetExecutingAssembly().GetManifestResourceStream($"DigitalBattleMap.Resources.FogIcons.See.png")).ToBitmapImage(); }
-    public BitmapSource SnapIconBitmapSource { get => IO.File.LoadBitmap(Assembly.GetExecutingAssembly().GetManifestResourceStream($"DigitalBattleMap.Resources.FogIcons.Snap.png")).ToBitmapImage(); }
-
     public ICommand EnableAllCommand { get; set; }
     public ICommand DisableAllCommand { get; set; }
 
@@ -385,11 +374,6 @@ public class FogControllerViewModel : ControllerViewModelBase
         if (eventArgs.OldSize != null && !eventArgs.OldSize.Equals(eventArgs.NewSize))
         {
             var zoomFactor = eventArgs.NewSize.Width / eventArgs.OldSize.Width;
-
-            foreach (var shape in FogShapeCollection.GetFogShapes())
-            {
-                shape.PenSize *= zoomFactor;
-            }
 
             var matrix = new Matrix();
             matrix.Scale(zoomFactor, zoomFactor);

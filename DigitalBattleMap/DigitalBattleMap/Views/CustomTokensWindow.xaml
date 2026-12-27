@@ -8,8 +8,8 @@
         xmlns:uielements="clr-namespace:DigitalBattleMap.UIElements" 
         xmlns:dataclasses="clr-namespace:DigitalBattleMap.DataClasses"
         mc:Ignorable="d"
-        Title="CustomTokensWindow" Height="600" Width="800"
-        FontSize="17"
+        Title="Custom tokens" Height="600" Width="800"
+        Style="{StaticResource DialogWindow}"
         WindowStartupLocation="CenterScreen"
         FocusManager.FocusedElement="{Binding ElementName=SearchTextBox}">
     <Window.DataContext>
@@ -20,7 +20,7 @@
     </Window.Resources>
 
     <!--Main grid-->
-    <Grid Margin="10">
+    <Grid Margin="20">
         <Grid.RowDefinitions>
             <RowDefinition Height="*"/>
             <RowDefinition Height="auto"/>
@@ -53,7 +53,7 @@
                         <Label Content="Search"/>
                         <TextBox x:Name="SearchTextBox" Grid.Column="1" Margin="10 0 0 0" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" VerticalContentAlignment="Center"/>
                     </Grid>
-                    <ListView Grid.Row="1" Grid.ColumnSpan="3" Margin="0 10 0 0" ItemsSource="{Binding TokenList}" HorizontalContentAlignment="Stretch" SelectedItem="{Binding SelectedToken}">
+                    <ListView Grid.Row="1" Grid.ColumnSpan="3" Margin="0 10 0 0" ItemsSource="{Binding TokenList}" HorizontalContentAlignment="Stretch" SelectedItem="{Binding SelectedToken}" BorderThickness="1" BorderBrush="{DynamicResource Brush.ControlBorder}" Padding="4">
                         <i:Interaction.Behaviors>
                             <uielements:MultiSelectionBehavior SelectedItems="{Binding SelectedTokens, Mode=OneWayToSource}" />
                             <uielements:FilterListViewBehavior FilterKeyword="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" FilterPropertyName="Name" KeepSelection="True"/>
@@ -95,7 +95,7 @@
 
                     <Label Content="Group names" Margin="0 0 5 0"/>
                     <Label Grid.Column="1" Content="Token names" Margin="5 0 0 0"/>
-                    <ListView Grid.Row="1" ItemsSource="{Binding GroupList}" HorizontalAlignment="Stretch" SelectedItem="{Binding SelectedGroup}" Margin="0 0 5 0">
+                    <ListView Grid.Row="1" ItemsSource="{Binding GroupList}" HorizontalAlignment="Stretch" SelectedItem="{Binding SelectedGroup}" Margin="0 0 5 0" BorderThickness="1" BorderBrush="{DynamicResource Brush.ControlBorder}" Padding="4">
                         <ListView.ItemTemplate>
                             <DataTemplate>
                                 <Grid>
@@ -104,7 +104,7 @@
                             </DataTemplate>
                         </ListView.ItemTemplate>
                     </ListView>
-                    <ListView Grid.Row="1" Grid.Column="1" ItemsSource="{Binding GroupTokensList}" HorizontalAlignment="Stretch" SelectedItem="{Binding SelectedGroupToken}" Margin="5 0 0 0">
+                    <ListView Grid.Row="1" Grid.Column="1" ItemsSource="{Binding GroupTokensList}" HorizontalAlignment="Stretch" SelectedItem="{Binding SelectedGroupToken}" Margin="5 0 0 0" BorderThickness="1" BorderBrush="{DynamicResource Brush.ControlBorder}" Padding="4">
                         <ListView.ItemTemplate>
                             <DataTemplate>
                                 <Grid>
@@ -149,7 +149,7 @@
                 <ColumnDefinition Width="*"/>
             </Grid.ColumnDefinitions>
 
-            <Button Grid.Row="1" Grid.Column="1" Content="Ok">
+            <Button Style="{StaticResource PrimaryButton}" Grid.Row="1" Grid.Column="1" Content="Ok">
                 <i:Interaction.Triggers>
                     <i:EventTrigger EventName="Click">
                         <i:CallMethodAction MethodName="Close" TargetObject="{Binding RelativeSource={RelativeSource Mode=FindAncestor, AncestorType=Window}}" />

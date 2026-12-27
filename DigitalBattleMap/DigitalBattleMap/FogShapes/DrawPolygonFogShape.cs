@@ -55,8 +55,6 @@ public class DrawPolygonFogShape : FogShape
 
     public override void UpdateControls()
     {
-        var infoBlock1 = new InfoBlock(ControlType.LMB, ControlType.Down, "Start free drawing the fog polygon");
-        var infoBlock2 = new InfoBlock(ControlType.LMB, ControlType.Up, "Complete drawing shape, end will connect to start");
-        NotifyControlUpdated("Free polygon drawing", new List<InfoBlock> { infoBlock1, infoBlock2 });
+        NotifyControlUpdated("Fog freehand", new List<InfoBlock> { new(ControlType.LMB, "Hold and draw, the end connects to the start") });
     }
 }

@@ -8,9 +8,9 @@
         xmlns:viewmodels="clr-namespace:DigitalBattleMap.ViewModels" 
         xmlns:uielements="clr-namespace:DigitalBattleMap.UIElements"
         mc:Ignorable="d"
-        Title="DownloadWindow" Height="190" Width="400"
+        Title="Download tokens" Height="245" Width="400"
         WindowStartupLocation="CenterScreen"
-        FontSize="17">
+        Style="{StaticResource DialogWindow}">
     <Window.DataContext>
         <viewmodels:DownloadWindowViewModel/>
     </Window.DataContext>
@@ -24,7 +24,7 @@
         </i:EventTrigger>
     </i:Interaction.Triggers>
 
-    <Grid Margin="10">
+    <Grid Margin="20">
         <Grid.RowDefinitions>
             <RowDefinition Height="*"/>
             <RowDefinition Height="*"/>
@@ -45,7 +45,7 @@
                 </i:EventTrigger>
             </i:Interaction.Triggers>
         </Button>
-        <Button Grid.Row="3" Grid.Column="1" Content="Ok" Margin="5 10 0 0" IsEnabled="{Binding IsOkButtonEnabled}" Command="{Binding CancelCommand}">
+        <Button Style="{StaticResource PrimaryButton}" Grid.Row="3" Grid.Column="1" Content="Ok" Margin="5 10 0 0" IsEnabled="{Binding IsOkButtonEnabled}" Command="{Binding CancelCommand}">
             <i:Interaction.Triggers>
                 <i:EventTrigger EventName="Click">
                     <i:CallMethodAction MethodName="Close" TargetObject="{Binding RelativeSource={RelativeSource Mode=FindAncestor, AncestorType=Window}}" />

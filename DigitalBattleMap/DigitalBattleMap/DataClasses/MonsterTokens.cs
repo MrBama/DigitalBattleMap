@@ -10,7 +10,7 @@ namespace DigitalBattleMap.DataClasses;
 
 public class MonsterTokens : IMonsterTokens
 {
-    private List<Token> _tokens = new();
+    private readonly List<Token> _tokens = [];
 
     public static MonsterTokenData GetRawData()
     {
@@ -43,7 +43,8 @@ public class MonsterTokens : IMonsterTokens
                     Orientation = TokenOrientation.West,
                     ImagePath = file,
                     Statblock = new SourceStatblock(tokenName, monsterToken.StatblockUrl),
-                    Hp = monsterToken.Hp != 0 ? monsterToken.Hp : null
+                    Hp = monsterToken.Hp != 0 ? monsterToken.Hp : null,
+                    Source = monsterToken.Source
                 };
 
                 _tokens.Add(token);
@@ -79,10 +80,8 @@ public class MonsterTokens : IMonsterTokens
 
     private bool IsLegacyVariantAvailable(MonsterToken monsterToken, string[] imageFiles)
     {
-        if(monsterToken.LegacyName != null)
-        {
+        if(string.IsNullOrWhiteSpace(monsterToken.LegacyName))
             return imageFiles.SingleOrDefault(f => Path.GetFileNameWithoutExtension(f) == monsterToken.LegacyName) != null;
-        }
 
         return true;
     }
@@ -102,6 +101,6 @@ public class MonsterToken
 
 public class MonsterTokenData
 {
-    public List<MonsterToken> Tokens { get; set; } = new List<MonsterToken>();
-    public List<string> Sources { get; set; } = new List<string>();
+    public List<MonsterToken> Tokens { get; set; } = [];
+    public List<string> Sources { get; set; } = [];
 }

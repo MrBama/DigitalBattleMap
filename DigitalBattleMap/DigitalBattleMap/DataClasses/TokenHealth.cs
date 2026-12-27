@@ -1,20 +1,16 @@
 ﻿using DigitalBattleMap.Utilities;
 using Newtonsoft.Json;
 using System;
+using System.Collections.Generic;
 using System.Text.RegularExpressions;
 using System.Windows.Input;
-using Brush = System.Windows.Media.Brush;
-using Brushes = System.Windows.Media.Brushes;
 
 namespace DigitalBattleMap.DataClasses;
 
 public class TokenHealth : PropertyHandler
 {
-    private string _editorHp;
-    private string _editorMaxHp;
-    private Brush _color = Brushes.White;
-    private Regex _integerRegex = new(@"^[0-9]*$", RegexOptions.IgnoreCase);
-    private Regex _hpRegex = new(@"^([-+])?([0-9]+)*$", RegexOptions.IgnoreCase);
+    private Regex _integerRegex = new(@"^[0-9]{1,9}$", RegexOptions.IgnoreCase);
+    private Regex _hpRegex = new(@"^([-+])?([0-9]{1,9})$", RegexOptions.IgnoreCase);
     private CommandHistory<int> _hpHistory = new(30);
 
     public TokenHealth()
@@ -25,6 +21,8 @@ public class TokenHealth : PropertyHandler
         MaxHpEscCommand = new RelayCommand(p => DiscardMaxHp());
         CtrlZCommand = new RelayCommand(p => UndoHpChange());
         CtrlYCommand = new RelayCommand(p => RedoHpChange());
+
+        RegisterPropertyChangedWatcher(nameof(IsBloodied), new List<string> { nameof(Hp), nameof(MaxHp) });
     }
 
     public event EventHandler<TokenHealthChangedEventArgs> OnHpChanged;
@@ -44,55 +42,23 @@ public class TokenHealth : PropertyHandler
     public ICommand CtrlYCommand { get; set; }
 
     [JsonIgnore]
-    public string EditorHp
-    {
-        get => _editorHp;
-        set
-        {
-            if (value != _editorHp)
-            {
-                _editorHp = value;
-                NotifyPropertyChange();
-            }
-        }
-    }
-
+    public string EditorHp { get => Get<string>(); set => Set(value); }
     [JsonIgnore]
-    public string EditorMaxHp
-    {
-        get => _editorMaxHp;
-        set
-        {
-            if (value != _editorMaxHp)
-            {
-                _editorMaxHp = value;
-                NotifyPropertyChange();
-            }
-        }
-    }
+    public string EditorMaxHp { get => Get<string>(); set => Set(value); }
 
-    public string Hp { get; set; }
+    public string Hp { get => Get<string>(); set => Set(value); }
+    public string MaxHp { get => Get<string>(); set => Set(value); }
 
-    public string MaxHp { get; set; }
-
-    public Brush Color
-    {
-        get => _color;
-        set
-        {
-            if (value != _color)
-            {
-                _color = value;
-                NotifyPropertyChange();
-            }
-        }
-    }
+    /// <summary>
+    /// At or below half of the maximum HP, rounded down.
+    /// </summary>
+    [JsonIgnore]
+    public bool IsBloodied => int.TryParse(Hp, out var hp) && int.TryParse(MaxHp, out var maxHp) && hp <= maxHp / 2;
 
     public void InitializeEditorHp()
     {
         EditorHp = Hp;
         EditorMaxHp = MaxHp;
-        SetHpColor();
     }
 
     public void InitializeEditorHp(int hp)
@@ -111,11 +77,16 @@ public class TokenHealth : PropertyHandler
             return;
         }
 
+        if (!_hpRegex.IsMatch(EditorHp ?? ""))
+        {
+            DiscardHp();
+            return;
+        }
+
         var previousHp = Hp;
 
         var parsedHpChange = SetHp(EditorHp);
         EditorHp = Hp;
-        SetHpColor();
 
         if (previousHp != Hp)
         {
@@ -131,13 +102,12 @@ public class TokenHealth : PropertyHandler
         SetMaxHp(EditorMaxHp);
         EditorHp = Hp;
         EditorMaxHp = MaxHp;
-        SetHpColor();
         NotifyMaxHpChanged();
     }
 
     private void SetMaxHp(string value)
     {
-        if (value == "")
+        if (string.IsNullOrEmpty(value))
         {
             MaxHp = null;
             Hp = null;
@@ -220,46 +190,6 @@ public class TokenHealth : PropertyHandler
         EditorMaxHp = MaxHp;
     }
 
-    private void SetHpColor()
-    {
-        if (Hp != null && MaxHp != null && Hp != "" && MaxHp != "")
-        {
-            var brush = Brushes.LimeGreen;
-            double percentage = double.Parse(Hp) / double.Parse(MaxHp) * 100;
-
-            if (percentage <= 75)
-            {
-                brush = Brushes.LightGreen;
-            }
-
-            if (percentage <= 50)
-            {
-                brush = Brushes.Khaki;
-            }
-
-            if (percentage <= 25)
-            {
-                brush = Brushes.SandyBrown;
-            }
-
-            if (percentage <= 10)
-            {
-                brush = Brushes.Tomato;
-            }
-
-            if (percentage == 0)
-            {
-                brush = Brushes.LightGray;
-            }
-
-            Color = brush;
-        }
-        else
-        {
-            Color = Brushes.White;
-        }
-    }
-
     private void NotifyHpChanged(HpChange hpChange, int newHp, int oldHp)
     {
         OnHpChanged?.Invoke(this, new TokenHealthChangedEventArgs() 
@@ -283,7 +213,6 @@ public class TokenHealth : PropertyHandler
             var newHp = int.Parse(Hp) - hpChange;
             Hp = newHp.ToString();
             EditorHp = newHp.ToString();
-            SetHpColor();
         }
     }
 
@@ -294,7 +223,6 @@ public class TokenHealth : PropertyHandler
             var newHp = int.Parse(Hp) + hpChange;
             Hp = newHp.ToString();
             EditorHp = newHp.ToString();
-            SetHpColor();
         }
     }
 

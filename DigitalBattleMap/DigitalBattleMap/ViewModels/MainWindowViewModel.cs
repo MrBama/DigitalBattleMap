@@ -7,12 +7,10 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Linq;
-using System.Reflection;
-using System.Text;
 using System.Timers;
 using System.Windows;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
-using System.Windows.Media.Imaging;
 using Application = System.Windows.Application;
 using ArrowDirection = DigitalBattleMap.DataClasses.ArrowDirection;
 using KeyEventArgs = System.Windows.Input.KeyEventArgs;
@@ -31,7 +29,8 @@ public class MainWindowViewModel : ViewModelBase, IMapSize
     private MonsterTokens _monsterTokens = new();
     private Timer _autoSaveTimer;
     private Timer _pingTimer;
-    private MouseCanvasViewModel _mouseCanvas = new();
+    private MouseCanvasViewModel _pingMouseCanvas = new();
+    private int _lastSelectedTool = TabIndex.Tokens;
 
     public MainWindowViewModel(IWindowService windowService)
     {
@@ -50,6 +49,7 @@ public class MainWindowViewModel : ViewModelBase, IMapSize
         FogController = new();
         DrawingController = new();
         TokenController = new();
+        Ruler = new(this);
         InitializeProperties();
     }
 
@@ -58,6 +58,16 @@ public class MainWindowViewModel : ViewModelBase, IMapSize
 
     public int SelectedTabIndex { get => Get<int>(); set => Set(value, SelectedTabChanged); }
     public int SelectedMapTabIndex { get => Get<int>(); set => SetWhenChanged(value, SelectedTabMapChanged); }
+
+    /// <summary>
+    /// The page selected in the bar at the top of the window, this follows from the selected tab and map tab.
+    /// </summary>
+    public MainView SelectedView { get => GetSelectedView(); set => SetSelectedView(value); }
+
+    /// <summary>
+    /// The TabIndex of the tool selected in the tool bar on the left, or -1 when the map is not shown.
+    /// </summary>
+    public int SelectedTool { get => SelectedView == MainView.Map ? SelectedTabIndex : -1; set => SetSelectedTool(value); }
     public int DrawingCanvasZIndex { get => Get<int>(); set => Set(value); }
     public int MultiMoveCount { get => Get<int>(); set => Set(value); }
     public double PingPositionX { get => Get<double>(); set => Set(value); }
@@ -65,20 +75,18 @@ public class MainWindowViewModel : ViewModelBase, IMapSize
     public double PingSize { get => Get<double>(); set => Set(value); }
     public bool IsShowMapLocked { get => Get<bool>(); set => Set(value, IsShowMapLockedChanged); }
     public bool ServerConnectionButtonEnabled { get => Get<bool>(); set => Set(value); }
-    public bool IsConfigurationMenuExpanded { get => Get<bool>(); set => Set(value); }
+    public bool IsServerConnected { get => Get<bool>(); set => Set(value); }
     public bool IsMultiMove { get => Get<bool>(); set => Set(value); }
-    public bool HideDungeonMasterFeatures { get => Get<bool>(); set => Set(value); }
-    public bool IsInfoEnabled { get => Get<bool>(); set => Set(value); }
+    public bool IsCropActive { get => Get<bool>(); set => Set(value); }
     public bool IsPingVisible { get => Get<bool>(); set => Set(value); }
     public string ServerConnectionButtonText { get => Get<string>(); set => Set(value); }
     public string ServerConnectionStatus { get => Get<string>(); set => Set(value); }
-    public string ControlInfoText { get => Get<string>(); set => Set(value); }
+    public string ControlHintTitle { get => Get<string>(); set => Set(value); }
+    public List<InfoBlock> ControlHints { get => Get<List<InfoBlock>>(); set => Set(value); }
     public Visibility DrawingCanvasVisibility { get => Get<Visibility>(); set => Set(value); }
     public Visibility FogCanvasVisibility { get => Get<Visibility>(); set => Set(value); }
     public Visibility MouseInputCanvasVisibility { get => Get<Visibility>(); set => Set(value); }
     public Visibility TokenVisibility { get => Get<Visibility>(); set => Set(value); }
-    public System.Windows.Media.Brush ServerConnectionStatusColor { get => Get<System.Windows.Media.Brush>(); set => Set(value); }
-    public System.Windows.Media.Brush CropColor { get => Get<System.Windows.Media.Brush>(); set => Set(value); }
     public CommandHistory<ZoomAndMoveCommand> ZoomAndMoveHistory { get; set; } = new(30);
     public MouseCanvasViewModel MouseCanvas { get => Get<MouseCanvasViewModel>(); set => Set(value); }
 
@@ -88,20 +96,7 @@ public class MainWindowViewModel : ViewModelBase, IMapSize
     public DrawingControllerViewModel DrawingController { get; set; }
     public TokenControllerViewModel TokenController { get; set; }
     public MapOverviewViewModel MapOverview { get; set; }
-    public BitmapSource MapArrowUpBitmapSource { get => BitmapTools.CreateArrowButton(ArrowDirection.Up).ToBitmapImage(); }
-    public BitmapSource MapArrowDownBitmapSource { get => BitmapTools.CreateArrowButton(ArrowDirection.Down).ToBitmapImage(); }
-    public BitmapSource MapArrowLeftBitmapSource { get => BitmapTools.CreateArrowButton(ArrowDirection.Left).ToBitmapImage(); }
-    public BitmapSource MapArrowRightBitmapSource { get => BitmapTools.CreateArrowButton(ArrowDirection.Right).ToBitmapImage(); }
-    public BitmapSource MapZoomInBitmapSource { get => BitmapTools.CreateZoomButton(true).ToBitmapImage(); }
-    public BitmapSource MapZoomOutBitmapSource { get => BitmapTools.CreateZoomButton(false).ToBitmapImage(); }
-    public BitmapSource MapCropBitmapSource { get => BitmapTools.CreateCropButton().ToBitmapImage(); }
-    public BitmapSource MapZoomBackgroundBitmapSource { get => IO.File.LoadBitmap(Assembly.GetExecutingAssembly().GetManifestResourceStream($"DigitalBattleMap.Resources.UndoIcon.png")).ToBitmapImage(); }
-    public BitmapSource CampaignEmblemBitmapSource { get => IO.File.LoadBitmap(Assembly.GetExecutingAssembly().GetManifestResourceStream($"DigitalBattleMap.Resources.CampaignEmblem.png")).ToBitmapImage(); }
-    public BitmapSource BackgroundEmblemBitmapSource { get => IO.File.LoadBitmap(Assembly.GetExecutingAssembly().GetManifestResourceStream($"DigitalBattleMap.Resources.BackgroundEmblem.png")).ToBitmapImage(); }
-    public BitmapSource FogEmblemBitmapSource { get => IO.File.LoadBitmap(Assembly.GetExecutingAssembly().GetManifestResourceStream($"DigitalBattleMap.Resources.FogEmblem.png")).ToBitmapImage(); }
-    public BitmapSource DrawingEmblemBitmapSource { get => IO.File.LoadBitmap(Assembly.GetExecutingAssembly().GetManifestResourceStream($"DigitalBattleMap.Resources.DrawingEmblem.png")).ToBitmapImage(); }
-    public BitmapSource TokenEmblemBitmapSource { get => IO.File.LoadBitmap(Assembly.GetExecutingAssembly().GetManifestResourceStream($"DigitalBattleMap.Resources.TokenEmblem.png")).ToBitmapImage(); }
-    public BitmapSource InfoIconBitmapSource { get => IO.File.LoadBitmap(Assembly.GetExecutingAssembly().GetManifestResourceStream($"DigitalBattleMap.Resources.InfoIcon.png")).ToBitmapImage(); }
+    public RulerViewModel Ruler { get; set; }
 
     int IMapSize.Width => Constants.MapSize.Width;
     int IMapSize.Height => Constants.MapSize.Height;
@@ -112,9 +107,6 @@ public class MainWindowViewModel : ViewModelBase, IMapSize
     int? IMapSize.BackgroundWidth => BackgroundController.FullBackgroundWidth;
     int? IMapSize.BackgroundHeight => BackgroundController.FullBackgroundHeight;
     Point<int>? IMapSize.BackgroundOffset => BackgroundController.BackgroundOffset;
-    // Oneliner because webpage elements exist on top of all other ui elements including any info text after a new line.
-    string StatBlockInfoText => "Select the header of a statblock to keep it focused. Switching between tabs will return you to the focused statblock."; 
-    string OverviewInfoText => "Active Mode: Map Overview\n \nPress reset to reset the overview";
 
     public ICommand ShowMapCommand { get; set; }
     public ICommand WindowClosingCommand { get; set; }
@@ -130,7 +122,6 @@ public class MainWindowViewModel : ViewModelBase, IMapSize
     public ICommand MapZoomOutCommand { get; set; }
     public ICommand MapCropCommand { get; set; }
     public ICommand MapRevertZoomAndMoveCommand { get; set; }
-    public ICommand HideConfigurationCommand { get; set; }
     public ICommand KeyDownCommand { get; set; }
     public ICommand KeyUpCommand { get; set; }
 
@@ -149,7 +140,11 @@ public class MainWindowViewModel : ViewModelBase, IMapSize
         _autoSaveTimer.Elapsed += AutoSaveMap;
         _pingTimer = new Timer(Constants.PingDurationInMs);
         _pingTimer.Elapsed += PingEnding;
-        _mouseCanvas.OnLeftButtonUp += MouseUp;
+        _pingMouseCanvas.OnLeftButtonUp += MouseUp;
+        _pingMouseCanvas.OnFixRatioRectangleAreaSelected += (_, rectangle) => OnZoomAndEnhance(this, new ZoomAndEnhanceEventArgs { rectangle = rectangle });
+
+        Ruler = new RulerViewModel(this);
+        Ruler.MouseCanvas.OnFixRatioRectangleAreaSelected += (_, rectangle) => OnZoomAndEnhance(this, new ZoomAndEnhanceEventArgs { rectangle = rectangle });
 
         MapOverview = new MapOverviewViewModel(this);
         MapOverview.OnZoomAndEnhance += OnZoomAndEnhance;
@@ -175,11 +170,7 @@ public class MainWindowViewModel : ViewModelBase, IMapSize
         DrawingController.OnZoomAndEnhance += OnZoomAndEnhance;
         DrawingController.OnDrawingShapesUpdated += DrawingShapesUpdated;
 
-        // settings
-        HideDungeonMasterFeatures = _settings.HideDungeonMasterFeatures;
-        CropColor = System.Windows.Media.Brushes.LightGray;
-        MouseCanvas = BackgroundController.MouseCanvas;
-        ControlInfoText = GetCampaignInfoText();
+        SelectedTabIndex = TabIndex.Tokens;
 
         if (_settings.IsAutoSaveEnabled)
             _autoSaveTimer.Start();
@@ -187,12 +178,14 @@ public class MainWindowViewModel : ViewModelBase, IMapSize
 
     private void InitializeProperties()
     {
+        RegisterPropertyChangedWatcher(nameof(SelectedView), new List<string> { nameof(SelectedTabIndex), nameof(SelectedMapTabIndex) });
+        RegisterPropertyChangedWatcher(nameof(SelectedTool), new List<string> { nameof(SelectedTabIndex), nameof(SelectedMapTabIndex) });
+
         DrawingCanvasVisibility = Visibility.Hidden;
         MouseInputCanvasVisibility = Visibility.Visible;
         TokenVisibility = Visibility.Hidden;
         ServerConnectionButtonText = "Connect";
         ServerConnectionStatus = "Disconnected";
-        ServerConnectionStatusColor = System.Windows.Media.Brushes.Red;
         ServerConnectionButtonEnabled = true;
     }
 
@@ -212,7 +205,6 @@ public class MainWindowViewModel : ViewModelBase, IMapSize
         MapZoomOutCommand = new RelayCommand(p => ZoomOut());
         MapCropCommand = new RelayCommand(p => SetCropMode());
         MapRevertZoomAndMoveCommand = new RelayCommand(p => RevertZoomAndMove());
-        HideConfigurationCommand = new RelayCommand(p => { IsConfigurationMenuExpanded = false; });
         KeyDownCommand = new RelayCommand(p => KeyDown((KeyEventArgs)p));
         KeyUpCommand = new RelayCommand(p => KeyUp((KeyEventArgs)p));
     }
@@ -268,13 +260,16 @@ public class MainWindowViewModel : ViewModelBase, IMapSize
         // Reset mouse canvas
         MouseCanvas.ResetSelection();
         MapOverview.MouseCanvas.ResetSelection();
-        CropColor = System.Windows.Media.Brushes.LightGray;
         SelectedMapTabIndex = TabMapIndex.Map;
+        UpdateIsCropActive();
     }
 
     private void ControlUpdated(object? sender, ControlInfoEventArgs e)
     {
-        ControlInfoText = GetControlInfoText(e);
+        if (SelectedTabIndex == TabIndex.Fog)
+        {
+            ShowControlHints(e.controlName, e.infoBlocks);
+        }
     }
 
     private void ToggleFog(object? sender, ToggleFogEventArgs e)
@@ -435,8 +430,47 @@ public class MainWindowViewModel : ViewModelBase, IMapSize
         }
     }
 
+    private MainView GetSelectedView()
+    {
+        if (SelectedMapTabIndex == TabMapIndex.Overview)
+        {
+            return MainView.Overview;
+        }
+
+        return SelectedTabIndex switch
+        {
+            TabIndex.Campaign => MainView.Campaign,
+            TabIndex.Background => MainView.Background,
+            _ => MainView.Map
+        };
+    }
+
+    private void SetSelectedView(MainView view)
+    {
+        SelectedTabIndex = view switch
+        {
+            MainView.Campaign => TabIndex.Campaign,
+            MainView.Background => TabIndex.Background,
+            _ => _lastSelectedTool
+        };
+        SelectedMapTabIndex = view == MainView.Overview ? TabMapIndex.Overview : TabMapIndex.Map;
+    }
+
+    private void SetSelectedTool(int tabIndex)
+    {
+        SelectedTabIndex = tabIndex;
+        SelectedMapTabIndex = TabMapIndex.Map;
+    }
+
     private void SelectedTabChanged()
     {
+        Ruler.Clear();
+
+        if (SelectedTabIndex is not (TabIndex.Campaign or TabIndex.Background))
+        {
+            _lastSelectedTool = SelectedTabIndex;
+        }
+
         switch (SelectedTabIndex)
         {
             case TabIndex.Campaign:
@@ -446,7 +480,7 @@ public class MainWindowViewModel : ViewModelBase, IMapSize
                 TokenVisibility = Visibility.Visible;
 
                 MouseCanvas = CampaignController.MouseCanvas;
-                ControlInfoText = GetCampaignInfoText();
+                ShowControlHints("Campaign", new List<InfoBlock>());
                 DrawingCanvasZIndex = 0;
                 break;
             case TabIndex.Background:
@@ -456,7 +490,7 @@ public class MainWindowViewModel : ViewModelBase, IMapSize
                 TokenVisibility = Visibility.Hidden;
 
                 MouseCanvas = BackgroundController.MouseCanvas;
-                ControlInfoText = GetBackgroundInfoText();
+                ShowControlHints("Background", new List<InfoBlock>());
                 DrawingCanvasZIndex = 1;
                 break;
             case TabIndex.Fog:
@@ -476,7 +510,7 @@ public class MainWindowViewModel : ViewModelBase, IMapSize
                 TokenVisibility = Visibility.Visible;
 
                 MouseCanvas = DrawingController.MouseCanvas;
-                ControlInfoText = GetDrawingInfoText();
+                ShowDrawingHints();
                 DrawingCanvasZIndex = 1;
                 break;
             case TabIndex.Tokens:
@@ -486,12 +520,32 @@ public class MainWindowViewModel : ViewModelBase, IMapSize
                 TokenVisibility = Visibility.Visible;
 
                 MouseCanvas = TokenController.MouseCanvas;
-                ControlInfoText = GetTokenInfoText();
+                ShowTokenHints();
                 DrawingCanvasZIndex = 0;
+                break;
+            case TabIndex.Ping:
+            case TabIndex.Ruler:
+                DrawingCanvasVisibility = Visibility.Visible;
+                FogCanvasVisibility = Visibility.Visible;
+                MouseInputCanvasVisibility = Visibility.Visible;
+                TokenVisibility = Visibility.Visible;
+                DrawingCanvasZIndex = 0;
+
+                if (SelectedTabIndex == TabIndex.Ping)
+                {
+                    MouseCanvas = _pingMouseCanvas;
+                    ShowControlHints("Ping", new List<InfoBlock> { new(ControlType.LMB, "Ping the table and the players") });
+                }
+                else
+                {
+                    MouseCanvas = Ruler.MouseCanvas;
+                    ShowControlHints("Ruler", new List<InfoBlock> { new(ControlType.LMB, "Hold and drag to measure") });
+                }
                 break;
         }
 
-        SetMapTabControlText();
+        ShowOverviewHints();
+        UpdateIsCropActive();
     }
 
     public Size<int> GetSize()
@@ -522,6 +576,7 @@ public class MainWindowViewModel : ViewModelBase, IMapSize
 
     private void MoveMap(ArrowDirection arrowDirection, int steps)
     {
+        Ruler.Clear();
         PauseBitmapCreation(true);
         ZoomAndMoveHistory.Enqueue(new ZoomAndMoveCommand(arrowDirection, steps));
         BackgroundController.Move(arrowDirection, steps);
@@ -597,7 +652,6 @@ public class MainWindowViewModel : ViewModelBase, IMapSize
 
         SelectedTabIndex = TabIndex.Tokens;
         SelectedMapTabIndex = 0;
-        ControlInfoText = GetTokenInfoText();
         ZoomAndMoveHistory.Clear();
 
         IsShowMapLocked = currentIsShowMapLocked;
@@ -637,23 +691,27 @@ public class MainWindowViewModel : ViewModelBase, IMapSize
 
     private void SetCropMode()
     {
-        if (SelectedMapTabIndex == TabMapIndex.Map)
+        var mouseCanvas = GetVisibleMouseCanvas();
+        if (mouseCanvas.GetMode() != MouseCanvasMode.FixedRatioRectangleSelection)
         {
-            if (MouseCanvas.GetMode() != MouseCanvasMode.FixedRatioRectangleSelection)
-            {
-                MouseCanvas.SetMode(MouseCanvasMode.FixedRatioRectangleSelection);
-                CropColor = System.Windows.Media.Brushes.LightBlue;
-            }
-            else
-            {
-                MouseCanvas.ResetSelection();
-                CropColor = System.Windows.Media.Brushes.LightGray;
-            }
+            mouseCanvas.SetMode(MouseCanvasMode.FixedRatioRectangleSelection);
         }
-        else if (SelectedMapTabIndex == TabMapIndex.Overview)
+        else
         {
-            MapOverview.MouseCanvas.SetMode(MouseCanvasMode.FixedRatioRectangleSelection);
+            mouseCanvas.ResetSelection();
         }
+
+        UpdateIsCropActive();
+    }
+
+    private MouseCanvasViewModel GetVisibleMouseCanvas()
+    {
+        return SelectedMapTabIndex == TabMapIndex.Overview ? MapOverview.MouseCanvas : MouseCanvas;
+    }
+
+    private void UpdateIsCropActive()
+    {
+        IsCropActive = GetVisibleMouseCanvas().GetMode() == MouseCanvasMode.FixedRatioRectangleSelection;
     }
 
     private void RevertZoomAndMove()
@@ -686,6 +744,7 @@ public class MainWindowViewModel : ViewModelBase, IMapSize
 
     private void Zoom(int gridSizeChange)
     {
+        Ruler.Clear();
         var oldGridSize = BackgroundController.GridSize;
         ZoomAndMoveHistory.Enqueue(new ZoomAndMoveCommand(oldGridSize));
 
@@ -713,7 +772,6 @@ public class MainWindowViewModel : ViewModelBase, IMapSize
     private void ServerConnectionButton()
     {
         ServerConnectionButtonEnabled = false;
-        ServerConnectionStatusColor = System.Windows.Media.Brushes.Orange;
 
         if (ServerConnectionStatus == "Disconnected")
         {
@@ -732,7 +790,7 @@ public class MainWindowViewModel : ViewModelBase, IMapSize
         ServerConnectionButtonText = "Connect";
         ServerConnectionButtonEnabled = true;
         ServerConnectionStatus = "Disconnected";
-        ServerConnectionStatusColor = System.Windows.Media.Brushes.Red;
+        IsServerConnected = false;
 
         if (e.IsConnectionLost)
         {
@@ -756,7 +814,7 @@ public class MainWindowViewModel : ViewModelBase, IMapSize
         ServerConnectionButtonText = "Disconnect";
         ServerConnectionButtonEnabled = true;
         ServerConnectionStatus = "Connected";
-        ServerConnectionStatusColor = System.Windows.Media.Brushes.Green;
+        IsServerConnected = true;
         _connectionManager.SendMessage(new PauseMessage() { IsPaused = _mapWindowViewModel.IsPaused });
     }
 
@@ -786,9 +844,9 @@ public class MainWindowViewModel : ViewModelBase, IMapSize
             MultiMoveCount = 0;
         }
 
-        if(keyEventArgs.Key == Key.P && SelectedMapTabIndex == TabMapIndex.Map)
+        if (SelectedView == MainView.Map && keyEventArgs.OriginalSource is not TextBoxBase)
         {
-            MouseCanvas = _mouseCanvas;
+            HandleToolKey(keyEventArgs.Key);
         }
 
         // Propagate to other controllers
@@ -826,24 +884,8 @@ public class MainWindowViewModel : ViewModelBase, IMapSize
 
         if (keyEventArgs.Key == Key.P)
         {
-            switch (SelectedTabIndex)
-            {
-                case TabIndex.Campaign:
-                    MouseCanvas = CampaignController.MouseCanvas;
-                    break;
-                case TabIndex.Background:
-                    MouseCanvas = BackgroundController.MouseCanvas;
-                    break;
-                case TabIndex.Fog:
-                    MouseCanvas = FogController.MouseCanvas;
-                    break;
-                case TabIndex.Drawing:
-                    MouseCanvas = DrawingController.MouseCanvas;
-                    break;
-                case TabIndex.Tokens:
-                    MouseCanvas = TokenController.MouseCanvas;
-                    break;
-            }
+            MouseCanvas = GetMouseCanvasOfSelectedTab();
+            UpdateIsCropActive();
         }
 
         // Propagate to other controllers
@@ -851,6 +893,43 @@ public class MainWindowViewModel : ViewModelBase, IMapSize
         FogController.KeyUp(keyEventArgs);
         DrawingController.KeyUp(keyEventArgs);
         TokenController.KeyUp(keyEventArgs);
+    }
+
+    private void HandleToolKey(Key key)
+    {
+        switch (key)
+        {
+            case Key.P:
+                // Ping as long as the key is held
+                MouseCanvas = _pingMouseCanvas;
+                break;
+            case Key.V when Keyboard.Modifiers == ModifierKeys.None:
+                SelectedTool = TabIndex.Tokens;
+                break;
+            case Key.M when Keyboard.Modifiers == ModifierKeys.None:
+                SelectedTool = TabIndex.Ruler;
+                break;
+            case Key.D when Keyboard.Modifiers == ModifierKeys.None:
+                SelectedTool = TabIndex.Drawing;
+                break;
+            case Key.F when Keyboard.Modifiers == ModifierKeys.None:
+                SelectedTool = TabIndex.Fog;
+                break;
+        }
+    }
+
+    private MouseCanvasViewModel GetMouseCanvasOfSelectedTab()
+    {
+        return SelectedTabIndex switch
+        {
+            TabIndex.Campaign => CampaignController.MouseCanvas,
+            TabIndex.Background => BackgroundController.MouseCanvas,
+            TabIndex.Fog => FogController.MouseCanvas,
+            TabIndex.Drawing => DrawingController.MouseCanvas,
+            TabIndex.Ping => _pingMouseCanvas,
+            TabIndex.Ruler => Ruler.MouseCanvas,
+            _ => TokenController.MouseCanvas
+        };
     }
 
     private void SettingChanged(object? sender, SettingChangedEventArgs e)
@@ -870,9 +949,9 @@ public class MainWindowViewModel : ViewModelBase, IMapSize
                 _windowService.HideWindow(_mapWindowViewModel);
             }
         }
-        else if (e.SettingName == nameof(Settings.HideDungeonMasterFeatures))
+        else if (e.SettingName == nameof(Settings.Theme))
         {
-            HideDungeonMasterFeatures = _settings.HideDungeonMasterFeatures;
+            ThemeManager.Apply(_settings.Theme);
         }
         else if (e.SettingName == nameof(Settings.IsAutoSaveEnabled))
         {
@@ -907,12 +986,10 @@ public class MainWindowViewModel : ViewModelBase, IMapSize
             case TabMapIndex.Overview:
                 GenerateMapOverview();
                 break;
-            case TabMapIndex.Statblocks:
-                MapOverview.ClearMap();
-                break;
         }
 
-        SetMapTabControlText();
+        ShowOverviewHints();
+        UpdateIsCropActive();
     }
      
     private void GenerateMapOverview() 
@@ -942,22 +1019,6 @@ public class MainWindowViewModel : ViewModelBase, IMapSize
         MapOverview.CreateOverview(overviewBitmaps, zoomFactor, containsBackgroundOverview, BackgroundController.IsGridShown);
     }
 
-    /**
-     * Set the control text depending on TabMapIndex
-     * TabMapIndex.Map control text depends on an other tab and is done in SelectedTabChanged
-     */
-    private void SetMapTabControlText()
-    {
-        if(SelectedMapTabIndex == TabMapIndex.Overview)
-        {
-            ControlInfoText = OverviewInfoText;
-        } 
-        else if (SelectedMapTabIndex == TabMapIndex.Statblocks)
-        {
-            ControlInfoText = StatBlockInfoText;
-        }
-    }
-
     private void PauseBitmapCreation(bool paused)
     {
         if(paused)
@@ -976,106 +1037,45 @@ public class MainWindowViewModel : ViewModelBase, IMapSize
         }
     }
 
-    private string GetOverallInfoText()
+    private void ShowControlHints(string title, List<InfoBlock> hints)
     {
-        var infoBlocks = new List<InfoBlock>
-        { 
-            new(ControlType.Shift, "Hold shift and press the move/zoom buttons to do a multi action"),
-            new(ControlType.P, ControlType.LMB, "Hold P and use LMB to show a ping")
-        };
-
-        return ConvertInfoBlocksToText(infoBlocks);
+        ControlHintTitle = title;
+        ControlHints = hints;
     }
 
-    private string GetCampaignInfoText()
+    private void ShowOverviewHints()
     {
-        var info = new ControlInfoEventArgs()
+        if (SelectedMapTabIndex == TabMapIndex.Overview)
         {
-            controlName = "None",
-            infoBlocks = new List<InfoBlock>()
-        };
-        return GetControlInfoText(info);
-    }
-
-    private string GetBackgroundInfoText()
-    {
-        var info = new ControlInfoEventArgs()
-        {
-            controlName = "None",
-            infoBlocks = new List<InfoBlock>()
-        };
-        return GetControlInfoText(info);
-    }
-
-    private string GetDrawingInfoText()
-    {
-        var info = new ControlInfoEventArgs()
-        {
-            controlName = "Drawing Controls",
-            infoBlocks = new List<InfoBlock>()
+            ShowControlHints("Overview", new List<InfoBlock>
             {
-                new InfoBlock(ControlType.LMB, "Hold to draw a stroke"),
-                new InfoBlock(ControlType.RMB, "Move the selected shape"),
-                new InfoBlock(ControlType.Shift, ControlType.RMB, "Rotate the selected shape"),
-                new InfoBlock(ControlType.Ctrl, "Hold to show the selected shape area")
-            }
-        };
-        return GetControlInfoText(info);
-    }
-
-    private string GetTokenInfoText()
-    {
-        var info = new ControlInfoEventArgs()
-        {
-            controlName = "Token Controls",
-            infoBlocks = new List<InfoBlock>()
-            {
-                new InfoBlock(ControlType.LMB, "Select token in grid location"),
-                new InfoBlock(ControlType.LMB, "Drag to select all tokens in an area"),
-                new InfoBlock(ControlType.RMB, "Hold to preview, release to move selected tokens"),
-                new InfoBlock(ControlType.Alt, ControlType.RMB, "Toggle on/off the fog of war shape at the selected location"),
-                new InfoBlock(ControlType.Shift, ControlType.LMB, "Add or remove a token from the selection"),
-                new InfoBlock(ControlType.Shift, ControlType.LMB, "Drag to add all tokens in an area to the selection"),
-                new InfoBlock(ControlType.Esc, "Cancel the token move while holding RMB")
-            }
-        };
-        return GetControlInfoText(info);
-    }
-
-    private string GetControlInfoText(ControlInfoEventArgs e)
-    {
-        var controlInfoText = new StringBuilder();
-        controlInfoText.Append("=== Overall ==="); // Header
-        controlInfoText.Append("\n");
-        controlInfoText.Append(GetOverallInfoText());
-        controlInfoText.Append("\n\n");
-
-        controlInfoText.Append("=== Active Mode: ").Append(e.controlName.ToString()).Append(" ==="); // Active mode header
-
-        if(e.infoBlocks.Count > 0)
-        {
-            controlInfoText.Append("\n");
-            controlInfoText.Append(ConvertInfoBlocksToText(e.infoBlocks));
+                new(ControlType.LMB, "Hold and drag to move"),
+                new(ControlType.Scroll, "Zoom")
+            });
         }
-
-        return controlInfoText.ToString();
     }
 
-    private string ConvertInfoBlocksToText(List<InfoBlock> infoBlocks)
+    private void ShowDrawingHints()
     {
-        var infoBlockText = new StringBuilder();
-        foreach (var controlInfo in infoBlocks.OrderBy(i => (int?)i.Type ?? -1)) // order by type, null type first
+        ShowControlHints("Draw", new List<InfoBlock>
         {
-            var additional = controlInfo?.Additional == null ? string.Empty : " + " + controlInfo.Additional.ToString();
-            var typeInfo = controlInfo?.Type == null ?
-                string.Empty : // ignore type info in control info text
-                string.Format("{0}{1}: ", controlInfo.Type.ToString(), additional); // adds type info in control info text + adds additional if present.
+            new(ControlType.LMB, "Hold and draw"),
+            new(ControlType.RMB, "Move the selected shape"),
+            new(ControlType.Shift, ControlType.RMB, "Rotate it"),
+            new(ControlType.Ctrl, "Hold to show its area")
+        });
+    }
 
-            var info = string.Format("\n{0}{1}", typeInfo, controlInfo!.ControlInfo);
-            infoBlockText.Append(info);
-        }
-
-        return infoBlockText.ToString();
+    private void ShowTokenHints()
+    {
+        ShowControlHints("Select", new List<InfoBlock>
+        {
+            new(ControlType.LMB, "Select, or drag a box"),
+            new(ControlType.Shift, ControlType.LMB, "Add to selection"),
+            new(ControlType.RMB, "Hold to preview, release to move"),
+            new(ControlType.Esc, "Cancel move"),
+            new(ControlType.Alt, ControlType.RMB, "Toggle fog")
+        });
     }
 
     private void MouseUp(object? sender, MouseButtonDataEventArgs e)

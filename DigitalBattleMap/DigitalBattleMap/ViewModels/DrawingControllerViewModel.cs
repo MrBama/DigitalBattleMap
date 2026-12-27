@@ -21,7 +21,7 @@ namespace DigitalBattleMap.ViewModels;
 
 public class DrawingControllerViewModel : ControllerViewModelBase
 {
-    private DrawingButton _selectedDrawingButton = DrawingButton.Black;
+    private DrawingButton _lastSelectedColor = DrawingButton.Black;
     private ITokenLinker _tokenLinker;
     private bool _showSelectedShapeIndicator = true;
     private List<DrawingShape> _rotationMarkers = new();
@@ -44,11 +44,8 @@ public class DrawingControllerViewModel : ControllerViewModelBase
 
     private void Initialize()
     {
-        BlackButtonBitmapSource = BitmapTools.CreateColorButton(DrawingButton.Black.ToColor().ToDrawingBrush(), true).ToBitmapImage();
-        RedButtonBitmapSource = BitmapTools.CreateColorButton(DrawingButton.Red.ToColor().ToDrawingBrush(), false).ToBitmapImage();
-        GreenButtonBitmapSource = BitmapTools.CreateColorButton(DrawingButton.Green.ToColor().ToDrawingBrush(), false).ToBitmapImage();
-        BlueButtonBitmapSource = BitmapTools.CreateColorButton(DrawingButton.Blue.ToColor().ToDrawingBrush(), false).ToBitmapImage();
-        EraserButtonBitmapSource = BitmapTools.CreateEraserButton(false).ToBitmapImage();
+        RegisterPropertyChangedWatcher(nameof(ActiveTool), new List<string> { nameof(SelectedDrawingButton), nameof(ActiveShapeType) });
+        RegisterPropertyChangedWatcher(nameof(IsDrawShapeActive), new List<string> { nameof(ActiveShapeType) });
         ShapeCollection = new();
         ShapeCollection.OnRenderShapes += OnShapeRenderChanged;
         ActiveShape = new StrokeDrawingShape(ApplyActiveShape, _tokenLinker, _mapSize);
@@ -65,13 +62,9 @@ public class DrawingControllerViewModel : ControllerViewModelBase
     protected override void InitializeCommands()
     {
         SelectedDrawingButtonChangedCommand = new RelayCommand(p => SelectedDrawingButtonChanged((DrawingButton)p));
+        SelectToolCommand = new RelayCommand(p => SelectTool((DrawingTool)p));
         ClearDrawingCommand = new RelayCommand(p => ClearDrawings());
-        CancelDrawShapeCommand = new RelayCommand(p => CancelDrawShape());
         RemoveShapeCommand = new RelayCommand(p => RemoveShape());
-        DrawRectangleCommand = new RelayCommand(p => DrawShape(DrawingShapeType.Rectangle));
-        DrawCircleCommand = new RelayCommand(p => DrawShape(DrawingShapeType.Circle));
-        DrawConeCommand = new RelayCommand(p => DrawShape(DrawingShapeType.Cone));
-        DrawLineCommand = new RelayCommand(p => DrawShape(DrawingShapeType.Line));
         UndoCommand = new RelayCommand(p => Undo());
         RedoCommand = new RelayCommand(p => Redo());
     }
@@ -79,26 +72,18 @@ public class DrawingControllerViewModel : ControllerViewModelBase
     public event EventHandler OnDrawingShapesUpdated;
     public event EventHandler<ZoomAndEnhanceEventArgs> OnZoomAndEnhance;
 
-    public BitmapSource BlackButtonBitmapSource { get => Get<BitmapSource>(); set => Set(value); }
-    public BitmapSource RedButtonBitmapSource { get => Get<BitmapSource>(); set => Set(value); }
-    public BitmapSource GreenButtonBitmapSource { get => Get<BitmapSource>(); set => Set(value); }
-    public BitmapSource BlueButtonBitmapSource { get => Get<BitmapSource>(); set => Set(value); }
-    public BitmapSource EraserButtonBitmapSource { get => Get<BitmapSource>(); set => Set(value); }
-    public BitmapSource UndoBitmapSource { get => IO.File.LoadBitmap(Assembly.GetExecutingAssembly().GetManifestResourceStream($"DigitalBattleMap.Resources.UndoIcon.png")).ToBitmapImage(); }
-    public BitmapSource RedoBitmapSource { get => IO.File.LoadBitmap(Assembly.GetExecutingAssembly().GetManifestResourceStream($"DigitalBattleMap.Resources.RedoIcon.png")).ToBitmapImage(); }
     public DrawingShape SelectedShape { get => Get<DrawingShape>(); set => Set(value, SelectedShapeChanged); }
     public DrawingShapeCollection ShapeCollection { get => Get<DrawingShapeCollection>(); set => Set(value); }
-    public bool IsDrawShapeActive { get => Get<bool>(); set => Set(value); }
+    public DrawingButton SelectedDrawingButton { get => Get<DrawingButton>(); private set => Set(value); }
+    public DrawingShapeType? ActiveShapeType { get => Get<DrawingShapeType?>(); private set => Set(value); }
+    public bool IsDrawShapeActive => ActiveShapeType != null;
+    public DrawingTool ActiveTool => GetActiveTool();
     public MouseCanvasViewModel MouseCanvas { get => Get<MouseCanvasViewModel>(); private set => Set(value); }
     public CommandHistory<DrawingShapeCommand> DrawingHistory { get; set; } = new(30);
     public ICommand SelectedDrawingButtonChangedCommand { get; set; }
+    public ICommand SelectToolCommand { get; set; }
     public ICommand ClearDrawingCommand { get; set; }
-    public ICommand CancelDrawShapeCommand { get; set; }
     public ICommand RemoveShapeCommand { get; set; }
-    public ICommand DrawRectangleCommand { get; set; }
-    public ICommand DrawCircleCommand { get; set; }
-    public ICommand DrawConeCommand { get; set; }
-    public ICommand DrawLineCommand { get; set; }
     public ICommand UndoCommand { get; set; }
     public ICommand RedoCommand { get; set; }
 
@@ -226,11 +211,6 @@ public class DrawingControllerViewModel : ControllerViewModelBase
         {
             var zoomFactor = eventArgs.NewSize.Width / eventArgs.OldSize.Width;
 
-            foreach (var shape in ShapeCollection.GetDrawingShapes())
-            {
-                shape.PenSize *= zoomFactor;
-            }
-
             var matrix = new Matrix();
             matrix.Scale(zoomFactor, zoomFactor);
             ShapeCollection.Transform(matrix);
@@ -324,7 +304,7 @@ public class DrawingControllerViewModel : ControllerViewModelBase
         DrawingHistory.Clear();
         ActiveShape = CreateStrokeDrawingShape();
         ResetDrawingButton();
-        IsDrawShapeActive = false;
+        ActiveShapeType = null;
         NotifyDrawingShapesUpdated();
     }
 
@@ -335,18 +315,70 @@ public class DrawingControllerViewModel : ControllerViewModelBase
 
     private void SelectedDrawingButtonChanged(DrawingButton drawingButton)
     {
-        if (_selectedDrawingButton != drawingButton)
+        if (SelectedDrawingButton != drawingButton)
         {
-            ChangeDrawingButton(_selectedDrawingButton, drawingButton);
-            _selectedDrawingButton = drawingButton;
+            ChangeDrawingButton(SelectedDrawingButton, drawingButton);
+            SelectedDrawingButton = drawingButton;
         }
+
+        if (drawingButton != DrawingButton.Eraser)
+        {
+            _lastSelectedColor = drawingButton;
+        }
+    }
+
+    private void SelectTool(DrawingTool tool)
+    {
+        if (tool == DrawingTool.Eraser)
+        {
+            SelectedDrawingButtonChanged(DrawingButton.Eraser);
+            return;
+        }
+
+        if (SelectedDrawingButton == DrawingButton.Eraser)
+        {
+            SelectedDrawingButtonChanged(_lastSelectedColor);
+        }
+
+        switch (tool)
+        {
+            case DrawingTool.Pen:
+                CancelDrawShape();
+                break;
+            case DrawingTool.Rectangle:
+                DrawShape(DrawingShapeType.Rectangle);
+                break;
+            case DrawingTool.Circle:
+                DrawShape(DrawingShapeType.Circle);
+                break;
+            case DrawingTool.Cone:
+                DrawShape(DrawingShapeType.Cone);
+                break;
+            case DrawingTool.Line:
+                DrawShape(DrawingShapeType.Line);
+                break;
+        }
+    }
+
+    private DrawingTool GetActiveTool()
+    {
+        if (SelectedDrawingButton == DrawingButton.Eraser)
+        {
+            return DrawingTool.Eraser;
+        }
+
+        return ActiveShapeType switch
+        {
+            DrawingShapeType.Rectangle => DrawingTool.Rectangle,
+            DrawingShapeType.Circle => DrawingTool.Circle,
+            DrawingShapeType.Cone => DrawingTool.Cone,
+            DrawingShapeType.Line => DrawingTool.Line,
+            _ => DrawingTool.Pen
+        };
     }
 
     private void ChangeDrawingButton(DrawingButton previousDrawingButton, DrawingButton newDrawingButton)
     {
-        SetDrawingButtonSelection(previousDrawingButton, false);
-        SetDrawingButtonSelection(newDrawingButton, true);
-
         if (previousDrawingButton == DrawingButton.Eraser)
         {
             ActiveShape = CreateStrokeDrawingShape();
@@ -361,15 +393,14 @@ public class DrawingControllerViewModel : ControllerViewModelBase
 
     private void ResetDrawingButton()
     {
-        SetDrawingButtonSelection(_selectedDrawingButton, false);
-        SetDrawingButtonSelection(DrawingButton.Black, true);
         ActiveShape.Color = DrawingButton.Black.ToColor();
-        _selectedDrawingButton = DrawingButton.Black;
+        SelectedDrawingButton = DrawingButton.Black;
+        _lastSelectedColor = DrawingButton.Black;
     }
 
     private void SelectEraser()
     {
-        IsDrawShapeActive = false;
+        ActiveShapeType = null;
 
         var eraserDrawingShape = new EraserDrawingShape(ShapeCollection, _mapSize)
         {
@@ -386,30 +417,6 @@ public class DrawingControllerViewModel : ControllerViewModelBase
         NotifyDrawingShapesUpdated();
     }
 
-    private void SetDrawingButtonSelection(DrawingButton drawingButton, bool isSelected)
-    {
-        var color = drawingButton.ToColor();
-
-        switch (drawingButton)
-        {
-            case DrawingButton.Black:
-                BlackButtonBitmapSource = BitmapTools.CreateColorButton(color.ToDrawingBrush(), isSelected).ToBitmapImage();
-                break;
-            case DrawingButton.Red:
-                RedButtonBitmapSource = BitmapTools.CreateColorButton(color.ToDrawingBrush(), isSelected).ToBitmapImage();
-                break;
-            case DrawingButton.Green:
-                GreenButtonBitmapSource = BitmapTools.CreateColorButton(color.ToDrawingBrush(), isSelected).ToBitmapImage();
-                break;
-            case DrawingButton.Blue:
-                BlueButtonBitmapSource = BitmapTools.CreateColorButton(color.ToDrawingBrush(), isSelected).ToBitmapImage();
-                break;
-            case DrawingButton.Eraser:
-                EraserButtonBitmapSource = BitmapTools.CreateEraserButton(isSelected).ToBitmapImage();
-                break;
-        }
-    }
-
     private void ApplyActiveShape()
     {
         ShapeCollection.Add(ActiveShape);
@@ -422,7 +429,7 @@ public class DrawingControllerViewModel : ControllerViewModelBase
         DrawingHistory.Enqueue(new DrawingShapeCommand(ActiveShape, DrawingShapeCommandAction.Add));
 
         ActiveShape = CreateStrokeDrawingShape();
-        IsDrawShapeActive = false;
+        ActiveShapeType = null;
         NotifyDrawingShapesUpdated();
     }
 
@@ -504,14 +511,7 @@ public class DrawingControllerViewModel : ControllerViewModelBase
 
     private void DrawShape(DrawingShapeType drawingShapeType)
     {
-        if (_selectedDrawingButton == DrawingButton.Eraser)
-        {
-            SetDrawingButtonSelection(_selectedDrawingButton, false);
-            SetDrawingButtonSelection(DrawingButton.Black, true);
-            _selectedDrawingButton = DrawingButton.Black;
-        }
-
-        IsDrawShapeActive = true;
+        ActiveShapeType = drawingShapeType;
 
         switch (drawingShapeType)
         {
@@ -571,7 +571,7 @@ public class DrawingControllerViewModel : ControllerViewModelBase
     private void CancelDrawShape()
     {
         ActiveShape = CreateStrokeDrawingShape();
-        IsDrawShapeActive = false;
+        ActiveShapeType = null;
     }
 
     private void SelectedShapeChanged()

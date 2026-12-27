@@ -1,6 +1,7 @@
-﻿using DigitalBattleMap.DataClasses;
+using DigitalBattleMap.DataClasses;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.Wpf;
+using System.Threading.Tasks;
 using System.Windows;
 
 namespace DigitalBattleMap.UIElements;
@@ -8,6 +9,7 @@ namespace DigitalBattleMap.UIElements;
 public class WebViewControl : WebView2
 {
     private bool _isInitialized = false;
+    private string? _statblockFilterId;
 
     public WebViewControl()
     {
@@ -22,27 +24,15 @@ public class WebViewControl : WebView2
 
                 var env = await CoreWebView2Environment.CreateAsync("", null, options);
                 await EnsureCoreWebView2Async(env);
+                await UpdateStatblockFilter();
 
                 _isInitialized = true;
-
-                if(Page != null)
-                {
-                    if (Page.Type == WebViewPageType.Uri)
-                    {
-                        Source = Page.Uri;
-                    }
-                    else if (Page.Type == WebViewPageType.Html)
-                    {
-                        CoreWebView2.Profile.PreferredColorScheme = CoreWebView2PreferredColorScheme.Light;
-                        NavigateToString(Page.Html);
-                    }
-                }
+                ShowPage();
             }
         };
     }
 
     public static readonly DependencyProperty PageProperty = DependencyProperty.Register(nameof(Page), typeof(WebViewPage), typeof(WebViewControl), new UIPropertyMetadata(null, OnPagePropertyChanged));
-    public static readonly DependencyProperty IsDisposingProperty = DependencyProperty.Register(nameof(IsDisposing), typeof(bool), typeof(WebViewControl), new UIPropertyMetadata(false, OnIsDisposingPropertyChanged));
 
     public WebViewPage Page
     {
@@ -56,44 +46,65 @@ public class WebViewControl : WebView2
         }
     }
 
-    public bool IsDisposing
+    public static readonly DependencyProperty ShowOnlyStatblockProperty = DependencyProperty.Register(nameof(ShowOnlyStatblock), typeof(bool), typeof(WebViewControl), new UIPropertyMetadata(false, OnShowOnlyStatblockPropertyChanged));
+
+    public bool ShowOnlyStatblock
     {
         get
         {
-            return (bool)GetValue(IsDisposingProperty);
+            return (bool)GetValue(ShowOnlyStatblockProperty);
         }
         set
         {
-            SetValue(IsDisposingProperty, value);
+            SetValue(ShowOnlyStatblockProperty, value);
+        }
+    }
+
+    private static async void OnShowOnlyStatblockPropertyChanged(DependencyObject dependencyObject, DependencyPropertyChangedEventArgs eventArgs)
+    {
+        var webViewControl = (WebViewControl)dependencyObject;
+        if (webViewControl._isInitialized)
+        {
+            await webViewControl.UpdateStatblockFilter();
+            webViewControl.CoreWebView2.Reload();
+        }
+    }
+
+    private async Task UpdateStatblockFilter()
+    {
+        if (_statblockFilterId != null)
+        {
+            CoreWebView2.RemoveScriptToExecuteOnDocumentCreated(_statblockFilterId);
+            _statblockFilterId = null;
+        }
+
+        if (ShowOnlyStatblock)
+        {
+            _statblockFilterId = await CoreWebView2.AddScriptToExecuteOnDocumentCreatedAsync(StatblockFilter.Script);
         }
     }
 
     private static void OnPagePropertyChanged(DependencyObject dependencyObject, DependencyPropertyChangedEventArgs eventArgs)
     {
-        var webViewControl = (WebViewControl)dependencyObject;
-        var webViewPage = (WebViewPage)eventArgs.NewValue;
-
-        if(webViewControl._isInitialized)
-        {
-            if (webViewPage.Type == WebViewPageType.Uri)
-            {
-                webViewControl.Source = webViewPage.Uri;
-            }
-            else if (webViewPage.Type == WebViewPageType.Html)
-            {
-                webViewControl.NavigateToString(webViewPage.Html);
-            }
-        } 
+        ((WebViewControl)dependencyObject).ShowPage();
     }
 
-    private static void OnIsDisposingPropertyChanged(DependencyObject dependencyObject, DependencyPropertyChangedEventArgs eventArgs)
+    private void ShowPage()
     {
-        var webViewControl = (WebViewControl)dependencyObject;
-        var isDisposing = (bool)eventArgs.NewValue;
-
-        if(isDisposing)
+        if (!_isInitialized || Page == null)
         {
-            webViewControl.Dispose();
+            return;
+        }
+
+        if (Page.Type == WebViewPageType.Uri)
+        {
+            CoreWebView2.Profile.PreferredColorScheme = CoreWebView2PreferredColorScheme.Auto;
+            Source = Page.Uri;
+        }
+        else if (Page.Type == WebViewPageType.Html)
+        {
+            CoreWebView2.Profile.PreferredColorScheme = CoreWebView2PreferredColorScheme.Light;
+            NavigateToString(Page.Html);
         }
     }
 }

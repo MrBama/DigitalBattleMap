@@ -1,5 +1,4 @@
-﻿using DigitalBattleMap.Utilities;
-using Newtonsoft.Json;
+﻿using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -20,6 +19,8 @@ public class Settings
     public bool IsSoftwareInstalled { get; set; }
     public bool ShowMapWindow { get; set; } = true;
     public bool HideDungeonMasterFeatures { get; set; }
+    public bool ShowOnlyStatblock { get; set; } = true;
+    public AppTheme Theme { get; set; } = AppTheme.Dark;
     public BackgroundColor DefaultBackgroundColor { get; set; } = BackgroundColor.Black;
     public bool IsAutoSaveEnabled { get; set; } = true;
     public bool IsAutoUpdateEnabled { get; set; } = true;
@@ -33,7 +34,7 @@ public class Settings
 
     public static Settings Load()
     {
-        if (!FileManager.OpenFile(SettingsPath, out Settings storage, new DerivedClassJsonConverter<Statblock>()))
+        if (!OpenFile(SettingsPath, out Settings storage, new DerivedClassJsonConverter<Statblock>()))
         {
             return new();
         }
@@ -43,7 +44,7 @@ public class Settings
 
     public void Save()
     {
-        FileManager.SaveFile(this, SettingsPath);
+        SaveFile(this, SettingsPath);
         NotifySettingsChanged();
         BackupValues();
     }

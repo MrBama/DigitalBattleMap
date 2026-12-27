@@ -1,0 +1,432 @@
+{
+  "Books": [
+    {
+      "Source": "AATM",
+      "Name": "Adventure Atlas: The Mortuary"
+    },
+    {
+      "Source": "ABH",
+      "Name": "Astarion's Book of Hungers"
+    },
+    {
+      "Source": "AI",
+      "Name": "Acquisitions Incorporated"
+    },
+    {
+      "Source": "AWM",
+      "Name": "Adventure with Muk"
+    },
+    {
+      "Source": "AitFR-DN",
+      "Name": "Adventures in the Forgotten Realms: Deepest Night"
+    },
+    {
+      "Source": "AitFR-FCD",
+      "Name": "Adventures in the Forgotten Realms: From Cyan Depths"
+    },
+    {
+      "Source": "AitFR-ISF",
+      "Name": "Adventures in the Forgotten Realms: In Scarlet Flames"
+    },
+    {
+      "Source": "AitFR-THP",
+      "Name": "Adventures in the Forgotten Realms: The Hidden Page"
+    },
+    {
+      "Source": "BAM",
+      "Name": "Boo's Astral Menagerie"
+    },
+    {
+      "Source": "BGDIA",
+      "Name": "Baldur's Gate: Descent Into Avernus"
+    },
+    {
+      "Source": "BGG",
+      "Name": "Bigby Presents: Glory of the Giants"
+    },
+    {
+      "Source": "BMT",
+      "Name": "The Book of Many Things"
+    },
+    {
+      "Source": "CM",
+      "Name": "Candlekeep Mysteries"
+    },
+    {
+      "Source": "CRCotN",
+      "Name": "Critical Role: Call of the Netherdeep"
+    },
+    {
+      "Source": "CoA",
+      "Name": "Chains of Asmodeus"
+    },
+    {
+      "Source": "CoS",
+      "Name": "Curse of Strahd"
+    },
+    {
+      "Source": "DC",
+      "Name": "Divine Contention"
+    },
+    {
+      "Source": "DIP",
+      "Name": "Dragon of Icespire Peak"
+    },
+    {
+      "Source": "DMG",
+      "Name": "Dungeon Master's Guide (2014)"
+    },
+    {
+      "Source": "DSotDQ",
+      "Name": "Dragonlance: Shadow of the Dragon Queen"
+    },
+    {
+      "Source": "DoD",
+      "Name": "Domains of Delight"
+    },
+    {
+      "Source": "DoSI",
+      "Name": "Dragons of Stormwreck Isle"
+    },
+    {
+      "Source": "EFA",
+      "Name": "Eberron: Forge of the Artificer"
+    },
+    {
+      "Source": "EGW",
+      "Name": "Explorer's Guide to Wildemount"
+    },
+    {
+      "Source": "ERLW",
+      "Name": "Eberron: Rising from the Last War"
+    },
+    {
+      "Source": "ESK",
+      "Name": "Essentials Kit"
+    },
+    {
+      "Source": "FRAiF",
+      "Name": "Forgotten Realms: Adventures in Faerûn"
+    },
+    {
+      "Source": "FTD",
+      "Name": "Fizban's Treasury of Dragons"
+    },
+    {
+      "Source": "FleeMortals",
+      "Name": "Flee, Mortals!"
+    },
+    {
+      "Source": "FoEQuickstone",
+      "Name": "Frontiers of Eberron: Quickstone"
+    },
+    {
+      "Source": "GGR",
+      "Name": "Guildmasters' Guide to Ravnica"
+    },
+    {
+      "Source": "GoS",
+      "Name": "Ghosts of Saltmarsh"
+    },
+    {
+      "Source": "GotSF",
+      "Name": "Giants of the Star Forge"
+    },
+    {
+      "Source": "HAT-TG",
+      "Name": "Honor Among Thieves: Thieves' Gallery"
+    },
+    {
+      "Source": "HftT",
+      "Name": "Hunt for the Thessalhydra"
+    },
+    {
+      "Source": "HoL",
+      "Name": "The House of Lament"
+    },
+    {
+      "Source": "HotB",
+      "Name": "Heroes of the Borderlands"
+    },
+    {
+      "Source": "HotDQ",
+      "Name": "Hoard of the Dragon Queen"
+    },
+    {
+      "Source": "IDRotF",
+      "Name": "Icewind Dale: Rime of the Frostmaiden"
+    },
+    {
+      "Source": "IMR",
+      "Name": "Infernal Machine Rebuild"
+    },
+    {
+      "Source": "JttRC",
+      "Name": "Journeys through the Radiant Citadel"
+    },
+    {
+      "Source": "KKW",
+      "Name": "Krenko's Way"
+    },
+    {
+      "Source": "KftGV",
+      "Name": "Keys from the Golden Vault"
+    },
+    {
+      "Source": "LFL",
+      "Name": "Lorwyn: First Light"
+    },
+    {
+      "Source": "LLK",
+      "Name": "Lost Laboratory of Kwalish"
+    },
+    {
+      "Source": "LMoP",
+      "Name": "Lost Mine of Phandelver"
+    },
+    {
+      "Source": "LR",
+      "Name": "Locathah Rising"
+    },
+    {
+      "Source": "LRDT",
+      "Name": "Red Dragon's Tale: A LEGO Adventure"
+    },
+    {
+      "Source": "LoX",
+      "Name": "Light of Xaryxis"
+    },
+    {
+      "Source": "MCV1SC",
+      "Name": "Monstrous Compendium Volume 1: Spelljammer Creatures"
+    },
+    {
+      "Source": "MCV2DC",
+      "Name": "Monstrous Compendium Volume 2: Dragonlance Creatures"
+    },
+    {
+      "Source": "MCV3MC",
+      "Name": "Monstrous Compendium Volume 3: Minecraft Creatures"
+    },
+    {
+      "Source": "MCV4EC",
+      "Name": "Monstrous Compendium Volume 4: Eldraine Creatures"
+    },
+    {
+      "Source": "MFF",
+      "Name": "Mordenkainen's Fiendish Folio"
+    },
+    {
+      "Source": "MGELFT",
+      "Name": "Muk's Guide To Everything He Learned From Tasha"
+    },
+    {
+      "Source": "MM",
+      "Name": "Monster Manual (2014)"
+    },
+    {
+      "Source": "MOT",
+      "Name": "Mythic Odysseys of Theros"
+    },
+    {
+      "Source": "MPMM",
+      "Name": "Mordenkainen Presents: Monsters of the Multiverse"
+    },
+    {
+      "Source": "MPP",
+      "Name": "Morte's Planar Parade"
+    },
+    {
+      "Source": "MTF",
+      "Name": "Mordenkainen's Tome of Foes"
+    },
+    {
+      "Source": "MaBJoV",
+      "Name": "Minsc and Boo's Journal of Villainy"
+    },
+    {
+      "Source": "MisMV1",
+      "Name": "Misplaced Monsters: Volume 1"
+    },
+    {
+      "Source": "NF",
+      "Name": "Netheril's Fall"
+    },
+    {
+      "Source": "NRH-ASS",
+      "Name": "NERDS Restoring Harmony: A Sticky Situation"
+    },
+    {
+      "Source": "NRH-AT",
+      "Name": "NERDS Restoring Harmony: Adventure Together"
+    },
+    {
+      "Source": "NRH-AVitW",
+      "Name": "NERDS Restoring Harmony: A Voice in the Wilderness"
+    },
+    {
+      "Source": "NRH-AWoL",
+      "Name": "NERDS Restoring Harmony: A Web of Lies"
+    },
+    {
+      "Source": "NRH-CoI",
+      "Name": "NERDS Restoring Harmony: Circus of Illusions"
+    },
+    {
+      "Source": "NRH-TCMC",
+      "Name": "NERDS Restoring Harmony: The Candy Mountain Caper"
+    },
+    {
+      "Source": "OoW",
+      "Name": "The Orrery of the Wanderer"
+    },
+    {
+      "Source": "OotA",
+      "Name": "Out of the Abyss"
+    },
+    {
+      "Source": "PHB",
+      "Name": "Player's Handbook (2014)"
+    },
+    {
+      "Source": "PSA",
+      "Name": "Plane Shift: Amonkhet"
+    },
+    {
+      "Source": "PSD",
+      "Name": "Plane Shift: Dominaria"
+    },
+    {
+      "Source": "PSI",
+      "Name": "Plane Shift: Innistrad"
+    },
+    {
+      "Source": "PSK",
+      "Name": "Plane Shift: Kaladesh"
+    },
+    {
+      "Source": "PSX",
+      "Name": "Plane Shift: Ixalan"
+    },
+    {
+      "Source": "PSZ",
+      "Name": "Plane Shift: Zendikar"
+    },
+    {
+      "Source": "PaBTSO",
+      "Name": "Phandelver and Below: The Shattered Obelisk"
+    },
+    {
+      "Source": "PotA",
+      "Name": "Princes of the Apocalypse"
+    },
+    {
+      "Source": "QftIS",
+      "Name": "Quests from the Infinite Staircase"
+    },
+    {
+      "Source": "RMBRE",
+      "Name": "The Lost Dungeon of Rickedness: Big Rick Energy"
+    },
+    {
+      "Source": "RoT",
+      "Name": "The Rise of Tiamat"
+    },
+    {
+      "Source": "RtG",
+      "Name": "Return to Glory"
+    },
+    {
+      "Source": "SADS",
+      "Name": "Sapphire Anniversary Dice Set"
+    },
+    {
+      "Source": "SCC",
+      "Name": "Strixhaven: A Curriculum of Chaos"
+    },
+    {
+      "Source": "SDW",
+      "Name": "Sleeping Dragon's Wake"
+    },
+    {
+      "Source": "SKT",
+      "Name": "Storm King's Thunder"
+    },
+    {
+      "Source": "SLW",
+      "Name": "Storm Lord's Wrath"
+    },
+    {
+      "Source": "TCE",
+      "Name": "Tasha's Cauldron of Everything"
+    },
+    {
+      "Source": "TTP",
+      "Name": "The Tortle Package"
+    },
+    {
+      "Source": "TftYP",
+      "Name": "Tales from the Yawning Portal"
+    },
+    {
+      "Source": "ToA",
+      "Name": "Tomb of Annihilation"
+    },
+    {
+      "Source": "ToB1-2023",
+      "Name": "Tome of Beasts 1 (2023 Edition)"
+    },
+    {
+      "Source": "ToFW",
+      "Name": "Turn of Fortune's Wheel"
+    },
+    {
+      "Source": "VEoR",
+      "Name": "Vecna: Eve of Ruin"
+    },
+    {
+      "Source": "VGM",
+      "Name": "Volo's Guide to Monsters"
+    },
+    {
+      "Source": "VRGR",
+      "Name": "Van Richten's Guide to Ravenloft"
+    },
+    {
+      "Source": "WBtW",
+      "Name": "The Wild Beyond the Witchlight"
+    },
+    {
+      "Source": "WDH",
+      "Name": "Waterdeep: Dragon Heist"
+    },
+    {
+      "Source": "WDMM",
+      "Name": "Waterdeep: Dungeon of the Mad Mage"
+    },
+    {
+      "Source": "WhereEvilLives",
+      "Name": "Where Evil Lives"
+    },
+    {
+      "Source": "WttHC",
+      "Name": "Stranger Things: Welcome to the Hellfire Club"
+    },
+    {
+      "Source": "XDMG",
+      "Name": "Dungeon Master's Guide (2024)"
+    },
+    {
+      "Source": "XGE",
+      "Name": "Xanathar's Guide to Everything"
+    },
+    {
+      "Source": "XMM",
+      "Name": "Monster Manual (2025)"
+    },
+    {
+      "Source": "XPHB",
+      "Name": "Player's Handbook (2024)"
+    }
+  ]
+}

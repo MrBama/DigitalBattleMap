@@ -1,5 +1,6 @@
 ﻿using DigitalBattleMap.DataClasses;
 using DigitalBattleMap.Utilities;
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
@@ -23,15 +24,9 @@ public class SelectTokenWindowViewModel : ViewModelBase
         _tokens = tokens.OrderBy(t => t.Name).ToList();
         _groups = tokenGroups.OrderBy(t => t.Name).ToList();
 
-        foreach (var token in _tokens)
-        {
-            TokenList.Add(token);
-        }
-
-        foreach (var group in _groups)
-        {
-            GroupList.Add(group);
-        }
+        SourceFilter.SetTokens(_tokens);
+        TokenList = new ObservableCollection<Token>(_tokens);
+        GroupList = new ObservableCollection<TokenGroup>(_groups);
 
         SelectedToken = TokenList.FirstOrDefault();
         SelectedGroup = GroupList.FirstOrDefault();
@@ -43,10 +38,8 @@ public class SelectTokenWindowViewModel : ViewModelBase
 
         _tokens = tokens.OrderBy(t => t.Name).ToList();
 
-        foreach (var token in _tokens)
-        {
-            TokenList.Add(token);
-        }
+        SourceFilter.SetTokens(_tokens);
+        TokenList = new ObservableCollection<Token>(_tokens);
 
         SelectedToken = TokenList.FirstOrDefault();
     }
@@ -55,8 +48,10 @@ public class SelectTokenWindowViewModel : ViewModelBase
     {
         AddCommand = new RelayCommand(p => AddButton());
         KeyDownCommand = new RelayCommand(p => KeyDown((KeyEventArgs)p));
+        CustomTokensCommand = new RelayCommand(p => CustomTokens());
     }
 
+    public SourceFilterViewModel SourceFilter { get; } = new();
     public string SearchText { get => Get<string>(); set => Set(value); }
     public Token SelectedToken { get => Get<Token>(); set => Set(value, OnSelectedTokenChanged); }
     public TokenGroup SelectedGroup { get => Get<TokenGroup>(); set => Set(value); }
@@ -64,23 +59,39 @@ public class SelectTokenWindowViewModel : ViewModelBase
     public int SelectedTabIndex { get => Get<int>(); set => Set(value); }
     public bool SearchTokenNameOnly { get => Get<bool>(); set => Set(value); }
     public TokenSize SelectedTokenSize { get => Get<TokenSize>(); set => Set(value); }
-    public ObservableCollection<Token> TokenList { get; set; } = new ObservableCollection<Token>();
-    public ObservableCollection<TokenGroup> GroupList { get; set; } = new ObservableCollection<TokenGroup>();
+    public ObservableCollection<Token> TokenList { get => Get<ObservableCollection<Token>>(); set => Set(value); }
+    public ObservableCollection<TokenGroup> GroupList { get => Get<ObservableCollection<TokenGroup>>(); set => Set(value); }
     public bool IsTokenSelected { get => AreTokensSelected(); }
     public List<Token> AddedTokens { get; set; } = new();
     public List<object> FilteredTokenList { get; set; } = new();
     public List<object> FilteredGroupList { get; set; } = new();
 
+    /// <summary>
+    /// Opens the custom tokens and returns the updated tokens and groups. The button is hidden when it is not set.
+    /// </summary>
+    public Func<(List<Token> Tokens, List<TokenGroup> Groups)>? EditCustomTokens { get; set; }
+
     public ICommand AddCommand { get; set; }
     public ICommand KeyDownCommand { get; set; }
+    public ICommand CustomTokensCommand { get; set; }
 
     private void InitializeProperties()
     {
         RegisterPropertyChangedWatcher(nameof(IsTokenSelected), new List<string> { nameof(SelectedToken), nameof(SelectedGroup), nameof(SelectedTabIndex) });
 
+        TokenList = new ObservableCollection<Token>();
+        GroupList = new ObservableCollection<TokenGroup>();
         SearchText = "";
         NumberOfTokens = 1;
         SelectedTokenSize = TokenSize.Medium;
+        SourceFilter.OnSelectionChanged += (_, _) => ApplySourceFilter();
+    }
+
+    private void ApplySourceFilter()
+    {
+        var selectedTokenName = SelectedToken?.Name;
+        TokenList = new ObservableCollection<Token>(SourceFilter.Apply(_tokens));
+        SelectedToken = FindInList(FilteredTokenList, selectedTokenName, (Token t) => t.Name) ?? SelectedToken;
     }
 
     private void AddButton()
@@ -105,6 +116,35 @@ public class SelectTokenWindowViewModel : ViewModelBase
                 }
             }
         }
+    }
+
+    private void CustomTokens()
+    {
+        if (EditCustomTokens == null)
+        {
+            return;
+        }
+
+        var selectedTokenName = SelectedToken?.Name;
+        var selectedGroupName = SelectedGroup?.Name;
+        var (tokens, groups) = EditCustomTokens();
+
+        _tokens = tokens.OrderBy(t => t.Name).ToList();
+        _groups = groups.OrderBy(t => t.Name).ToList();
+
+        SourceFilter.SetTokens(_tokens);
+
+        // Replacing the lists also applies the search text again
+        TokenList = new ObservableCollection<Token>(SourceFilter.Apply(_tokens));
+        GroupList = new ObservableCollection<TokenGroup>(_groups);
+
+        SelectedToken = FindInList(FilteredTokenList, selectedTokenName, (Token t) => t.Name) ?? SelectedToken;
+        SelectedGroup = FindInList(FilteredGroupList, selectedGroupName, (TokenGroup g) => g.Name) ?? SelectedGroup;
+    }
+
+    private static T? FindInList<T>(List<object> items, string? name, Func<T, string> getName) where T : class
+    {
+        return items.OfType<T>().FirstOrDefault(item => getName(item) == name);
     }
 
     private void OnSelectedTokenChanged()
@@ -134,6 +174,17 @@ public class SelectTokenWindowViewModel : ViewModelBase
 
     private void KeyDown(KeyEventArgs keyEventArgs)
     {
+        if (SourceFilter.IsOpen)
+        {
+            // These keys also reach the window: do not add tokens or close the window from the dropdown
+            if (keyEventArgs.Key is Key.Enter or Key.Escape)
+            {
+                SourceFilter.IsOpen = false;
+                keyEventArgs.Handled = true;
+            }
+            return;
+        }
+
         if (SelectedTabIndex == 0)
         {
             if (keyEventArgs.Key == Key.Down)

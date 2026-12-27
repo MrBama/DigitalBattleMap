@@ -1,8 +1,15 @@
-﻿<Application x:Class="DigitalBattleMap.App"
+<Application x:Class="DigitalBattleMap.App"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:local="clr-namespace:DigitalBattleMap">
     <Application.Resources>
-         
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <!--The first dictionary is replaced by the ThemeManager-->
+                <ResourceDictionary Source="/Themes/Dark.xaml"/>
+                <ResourceDictionary Source="/Themes/Icons.xaml"/>
+                <ResourceDictionary Source="/Themes/Controls.xaml"/>
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
     </Application.Resources>
 </Application>

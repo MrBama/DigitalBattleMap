@@ -7,8 +7,8 @@
         xmlns:viewmodels="clr-namespace:DigitalBattleMap.ViewModels" 
         xmlns:uielements="clr-namespace:DigitalBattleMap.UIElements" 
         mc:Ignorable="d"
-        Title="ExportWindow" Height="550" Width="500"
-        FontSize="17"
+        Title="Export" Height="550" Width="500"
+        Style="{StaticResource DialogWindow}"
         WindowStartupLocation="CenterScreen"
         FocusManager.FocusedElement="{Binding ElementName=SearchTextBox}">
     <Window.DataContext>
@@ -19,7 +19,7 @@
     </Window.Resources>
 
     <!--Main grid-->
-    <Grid Margin="10">
+    <Grid Margin="20">
         <Grid.RowDefinitions>
             <RowDefinition Height="auto"/>
             <RowDefinition Height="auto"/>
@@ -36,7 +36,7 @@
             </Grid.ColumnDefinitions>
 
             <RadioButton Content="Campaign" VerticalContentAlignment="Center" IsChecked="{Binding ExportCampaignChecked}" FontWeight="Bold"/>
-            <RadioButton Grid.Column="1" Content="TokenGroup" VerticalContentAlignment="Center" IsChecked="{Binding ExportTokenGroupChecked}" FontWeight="Bold"/>
+            <RadioButton Grid.Column="1" Content="Token group" VerticalContentAlignment="Center" IsChecked="{Binding ExportTokenGroupChecked}" FontWeight="Bold"/>
             <RadioButton Grid.Column="2" Content="Token" VerticalContentAlignment="Center" IsChecked="{Binding ExportTokenChecked}" FontWeight="Bold"/>
         </Grid>
 
@@ -51,7 +51,7 @@
             <TextBox x:Name="SearchTextBox" Grid.Column="1" Margin="10 0 0 0" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" VerticalContentAlignment="Center"/>
         </Grid>
 
-        <ListView Grid.Row="2" Margin="0 10 0 0" ItemsSource="{Binding ExportItemList}" SelectedItem="{Binding SelectedExportItem}">
+        <ListView Grid.Row="2" Margin="0 10 0 0" ItemsSource="{Binding ExportItemList}" SelectedItem="{Binding SelectedExportItem}" BorderThickness="1" BorderBrush="{DynamicResource Brush.ControlBorder}" Padding="4">
             <i:Interaction.Behaviors>
                 <uielements:MultiSelectionBehavior SelectedItems="{Binding SelectedExportItems, Mode=OneWayToSource}" />
                 <uielements:FilterListViewBehavior FilterKeyword="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" FilterPropertyName="Name" KeepSelection="True"/>
@@ -64,7 +64,7 @@
                 </DataTemplate>
             </ListView.ItemTemplate>
         </ListView>
-        <Button Grid.Row="3" Content="Export" Margin="0 10 0 0" Command="{Binding ExportCommand}" IsEnabled="{Binding SelectedExportItem, Converter={StaticResource NullConverter}}">
+        <Button Style="{StaticResource PrimaryButton}" Grid.Row="3" Content="Export" Margin="0 10 0 0" Command="{Binding ExportCommand}" IsEnabled="{Binding SelectedExportItem, Converter={StaticResource NullConverter}}">
             <i:Interaction.Triggers>
                 <i:EventTrigger EventName="Click">
                     <i:CallMethodAction MethodName="Close" TargetObject="{Binding RelativeSource={RelativeSource Mode=FindAncestor, AncestorType=Window}}" />

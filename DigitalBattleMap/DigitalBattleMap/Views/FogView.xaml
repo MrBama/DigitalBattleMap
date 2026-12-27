@@ -1,166 +1,70 @@
-﻿<UserControl x:Class="DigitalBattleMap.Views.FogView"
+<UserControl x:Class="DigitalBattleMap.Views.FogView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
-             xmlns:viewmodels="clr-namespace:DigitalBattleMap.ViewModels" 
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:i="http://schemas.microsoft.com/xaml/behaviors"
+             xmlns:viewmodels="clr-namespace:DigitalBattleMap.ViewModels"
              xmlns:uielements="clr-namespace:DigitalBattleMap.UIElements"
-             mc:Ignorable="d" 
-             d:DesignHeight="1080" d:DesignWidth="480"
-             Background="White"
-             FontSize="17">
-    <UserControl.DataContext>
-        <viewmodels:FogControllerViewModel/>
-    </UserControl.DataContext>
-    <UserControl.Resources>
-        <uielements:BoolToVisibilityConverter x:Key="BoolToVisibilityConverter"/>
-        <uielements:BoolToVisibilityConverter x:Key="InvertedBoolToVisibilityConverter" IsInverted="True"/>
-        <uielements:BoolToInvertedBoolConverter x:Key="InvertBoolConverter"/>
-    </UserControl.Resources>
+             xmlns:enums="clr-namespace:DigitalBattleMap.DataClasses"
+             xmlns:enumsCommon="clr-namespace:DigitalBattleMap.Common;assembly=Common"
+             mc:Ignorable="d"
+             d:DesignHeight="48" d:DesignWidth="1400"
+             d:DataContext="{d:DesignInstance viewmodels:FogControllerViewModel}">
 
-    <!-- Background editor grid -->
-    <Grid>
-        <Grid.RowDefinitions>
-            <RowDefinition Height="auto"/>
-            <RowDefinition Height="auto"/>
-            <RowDefinition Height="auto"/>
-            <RowDefinition Height="*"/>
-            <RowDefinition Height="auto"/>
-            <RowDefinition Height="auto"/>
-        </Grid.RowDefinitions>
+    <!--Settings of the fog tool, shown in the bar above the map-->
+    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" IsEnabled="{Binding ActiveFogShape.IsDrawingFog, Converter={StaticResource InvertBool}}">
+        <Border Style="{StaticResource Segment}" Margin="0 0 8 0">
+            <StackPanel Orientation="Horizontal">
+                <RadioButton Style="{StaticResource SegmentItem}" Content="Reveal" ToolTip="New shapes are cut out of the fog"
+                             IsChecked="{Binding ActiveFogShape.IsFogEnabled, Converter={StaticResource InvertBool}}"/>
+                <RadioButton Style="{StaticResource SegmentItem}" Content="Hide" ToolTip="New shapes are filled with fog"
+                             IsChecked="{Binding ActiveFogShape.IsFogEnabled}"/>
+            </StackPanel>
+        </Border>
+        <Border Style="{StaticResource Segment}" Margin="0 0 8 0">
+            <StackPanel Orientation="Horizontal">
+                <RadioButton Style="{StaticResource SegmentItem}" Content="Freehand" Command="{Binding DrawPolygonCommand}" IsChecked="{Binding IsDrawPolygonChecked}"/>
+                <RadioButton Style="{StaticResource SegmentItem}" Content="Polygon" Command="{Binding AngularPolygonCommand}" IsChecked="{Binding IsAngularPolygonChecked}"/>
+                <RadioButton Style="{StaticResource SegmentItem}" Content="Rectangle" Command="{Binding RectangleCommand}" IsChecked="{Binding IsRectangleChecked}"/>
+                <RadioButton Style="{StaticResource SegmentItem}" Content="Circle" Command="{Binding CircleCommand}" IsChecked="{Binding IsCircleChecked}"/>
+                <RadioButton Style="{StaticResource SegmentItem}" Content="N-gon" Command="{Binding NGonCommand}" IsChecked="{Binding IsNGonChecked}"/>
+            </StackPanel>
+        </Border>
+        <ToggleButton Content="Snap to grid" IsChecked="{Binding IsSnapToGridEnabled}" Margin="0 0 8 0"/>
+        <ToggleButton Content="Fog whole map" IsChecked="{Binding FogShapeCollection.IsFillFogEnabled}" ToolTip="Start with everything hidden and reveal the map with shapes"/>
+        <Rectangle Style="{StaticResource VerticalSeparator}" Margin="10 0"/>
 
-        <!-- Fill with fog -->
-        <Grid Grid.Row="0" Margin="0 10 0 0" >
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="auto"/>
-            </Grid.ColumnDefinitions>
-            <ToggleButton VerticalContentAlignment="Center" Margin="10 0 0 0" IsChecked="{Binding FogShapeCollection.IsFillFogEnabled}" 
-                          IsEnabled="{Binding ActiveFogShape.IsDrawingFog, Converter={StaticResource InvertBoolConverter}}" ToolTip="Fill map with fog">
-                <Image Source="{Binding FillIconBitmapSource}" MaxHeight="35" Margin="2"/>
-            </ToggleButton>
-        </Grid>
-
-        <!-- Fog collection label -->
-        <Grid Grid.Row="1" Margin="0 10 0 0">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="auto"/>
-                <ColumnDefinition Width="*"/>
-            </Grid.ColumnDefinitions>
-            <Separator BorderThickness="1" BorderBrush="Gray"/>
-            <Label Grid.Column="1" Content="Fog Collection" FontSize="20" FontWeight="Bold"/>
-            <Separator Grid.Column="2" BorderThickness="1" BorderBrush="Gray"/>
-        </Grid>
-
-        <!-- Fog Collection tools-->
-        <Grid Grid.Row="2" Margin="0 10 0 0" >
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="auto"/>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="auto"/>
-                <ColumnDefinition Width="auto"/>
-                <ColumnDefinition Width="auto"/>
-            </Grid.ColumnDefinitions>
-            <ToggleButton VerticalContentAlignment="Center" Margin="10 0 0 0" IsChecked="{Binding IsSnapToGridEnabled}" 
-                          IsEnabled="{Binding ActiveFogShape.IsDrawingFog, Converter={StaticResource InvertBoolConverter}}" 
-                          ToolTip="Shape snaps to grid">
-                <Image Source="{Binding SnapIconBitmapSource}" MaxHeight="35" Margin="2"/>
-            </ToggleButton>
-            <Button Grid.Column="2" VerticalContentAlignment="Center" HorizontalAlignment="Right" Margin="0 0 5 0" Padding="5"
-                          IsEnabled="{Binding ActiveFogShape.IsDrawingFog, Converter={StaticResource InvertBoolConverter}}" 
-                          Content="Enable All" Command="{Binding EnableAllCommand}" FontWeight="Bold">
-            </Button>
-            <Button Grid.Column="3" VerticalContentAlignment="Center" HorizontalAlignment="Right" Margin="5 0 5 0" Padding="5"
-                          IsEnabled="{Binding ActiveFogShape.IsDrawingFog, Converter={StaticResource InvertBoolConverter}}"
-                          Content="Disable All" Command="{Binding DisableAllCommand}" FontWeight="Bold">
-            </Button>
-            <ToggleButton Grid.Column="4" VerticalContentAlignment="Center" HorizontalAlignment="Right" Margin="5 0 10 0" 
-                          IsChecked="{Binding ActiveFogShape.IsFogEnabled, Converter={StaticResource InvertBoolConverter}}"
-                          IsEnabled="{Binding ActiveFogShape.IsDrawingFog, Converter={StaticResource InvertBoolConverter}}"
-                          ToolTip="Cut shape out of the fog">
-                <Image Source="{Binding CutIconBitmapSource}" MaxHeight="35" Margin="2"/>
-            </ToggleButton>
-        </Grid>
-
-        <ListView Grid.Row="3" Margin="0 10 0 0" ItemsSource="{Binding FogShapeCollection}" SelectedItem="{Binding SelectedFogShape}" HorizontalContentAlignment="Stretch"
-                  IsEnabled="{Binding ActiveFogShape.IsDrawingFog, Converter={StaticResource InvertBoolConverter}}">
-            <ListView.ItemTemplate>
-                <DataTemplate>
-                    <Grid Background="Transparent">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="7*"/>
-                            <ColumnDefinition Width="2*"/>
-                            <ColumnDefinition Width="1*"/>
-                        </Grid.ColumnDefinitions>
-
-                        <!--Name grid-->
-                        <Grid Grid.Column="0">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="6*" />
-                                <ColumnDefinition Width="4*" />
-                            </Grid.ColumnDefinitions>
-                            <TextBox Grid.Column="0" x:Name="ShapeNameTextBox" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" FontWeight="Bold" Margin="2"/>
-                            <TextBlock Grid.Column="1" Text="{Binding ShapeType}" FontWeight="Bold" Margin="2" HorizontalAlignment="Center"/>
-                        </Grid>
-                        
-                        <!-- Toggle Fog -->
-                        <Grid Grid.Column="1">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="auto"/>
-                            </Grid.ColumnDefinitions>
-                            <ToggleButton Content="Enabled" FontWeight="Bold" IsChecked="{Binding IsFogEnabled, Mode=TwoWay}" HorizontalAlignment="Right" Margin="2"/>
-                        </Grid>
-
-                        <!-- Delete Fog -->
-                        <Grid Grid.Column="2">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="auto"/>
-                            </Grid.ColumnDefinitions>
-                            <ToggleButton IsChecked="{Binding IsDeleted, Mode=TwoWay}" HorizontalAlignment="Center">
-                                <Image Source="{Binding DeleteIconBitmapSource}" MaxWidth="25" Margin="2"/>
-                            </ToggleButton>
-                        </Grid>
-                    </Grid>
-                </DataTemplate>
-            </ListView.ItemTemplate>
-        </ListView>
-
-        <!--Shape selection grid-->
-        <Grid Grid.Row="4" Margin="0 10 0 0">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="auto"/>
-            </Grid.RowDefinitions>
-            <Grid.ColumnDefinitions >
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="*"/>
-            </Grid.ColumnDefinitions>
-
-            <ToggleButton Margin="0 0 10 0" Command="{Binding DrawPolygonCommand}" IsChecked="{Binding IsDrawPolygonChecked}" HorizontalContentAlignment="Stretch" HorizontalAlignment="Stretch"
-                          IsEnabled="{Binding ActiveFogShape.IsDrawingFog, Converter={StaticResource InvertBoolConverter}}">
-                <Image Source="{Binding DrawIconBitmapSource}" Height="50" Margin="2"/>
-            </ToggleButton>
-            <ToggleButton Grid.Column="1" Margin="10 0 10 0" Command="{Binding AngularPolygonCommand}" IsChecked="{Binding IsAngularPolygonChecked}" HorizontalContentAlignment="Stretch"
-                          IsEnabled="{Binding ActiveFogShape.IsDrawingFog, Converter={StaticResource InvertBoolConverter}}">
-                <Image Source="{Binding ZigZagIconBitmapSource}" Height="50" Margin="2"/>
-            </ToggleButton>
-            <ToggleButton Grid.Column="2" Margin="10 0 10 0" Command="{Binding RectangleCommand}" IsChecked="{Binding IsRectangleChecked}" HorizontalContentAlignment="Stretch"
-                          IsEnabled="{Binding ActiveFogShape.IsDrawingFog, Converter={StaticResource InvertBoolConverter}}">
-                <Image Source="{Binding SquareIconBitmapSource}" Height="50" Margin="2"/>
-            </ToggleButton>
-            <ToggleButton Grid.Column="3" Margin="10 0 10 0" Command="{Binding CircleCommand}" IsChecked="{Binding IsCircleChecked}" HorizontalContentAlignment="Stretch"
-                          IsEnabled="{Binding ActiveFogShape.IsDrawingFog, Converter={StaticResource InvertBoolConverter}}">
-                <Image Source="{Binding CircleIconBitmapSource}" Height="50" Margin="2"/>
-            </ToggleButton>
-            <ToggleButton Grid.Column="4" Margin="10 0 0 0" Command="{Binding NGonCommand}" IsChecked="{Binding IsNGonChecked}" HorizontalContentAlignment="Stretch"
-                          IsEnabled="{Binding ActiveFogShape.IsDrawingFog, Converter={StaticResource InvertBoolConverter}}">
-                <Image Source="{Binding NGonIconBitmapSource}" Height="50" Margin="2"/>
-            </ToggleButton>
-        </Grid>
-
-        <Button Grid.Row="5" Content="Clear" Command="{Binding ClearFogCommand}" Margin="0 10 0 0" VerticalAlignment="Bottom"
-                IsEnabled="{Binding ActiveFogShape.IsDrawingFog, Converter={StaticResource InvertBoolConverter}}"/>
-    </Grid>
+        <!--List of all fog shapes-->
+        <ToggleButton x:Name="ShapesButton" Margin="0 0 8 0" IsHitTestVisible="{Binding IsOpen, ElementName=ShapesPopup, Converter={StaticResource InvertBool}}">
+            <TextBlock Text="{Binding Items.Count, ElementName=ShapesList, StringFormat=Shapes ({0}) ▾}"/>
+        </ToggleButton>
+        <Popup x:Name="ShapesPopup" PlacementTarget="{Binding ElementName=ShapesButton}" IsOpen="{Binding IsChecked, ElementName=ShapesButton}" StaysOpen="False" AllowsTransparency="True" HorizontalOffset="-12">
+            <Border Style="{StaticResource PopupCard}" Width="390" Padding="12">
+                <StackPanel>
+                    <DockPanel Margin="0 0 0 8">
+                        <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Content="Disable all" Command="{Binding DisableAllCommand}"/>
+                        <Button DockPanel.Dock="Right" Style="{StaticResource GhostButton}" Content="Enable all" Command="{Binding EnableAllCommand}"/>
+                        <TextBlock Text="Fog shapes" Style="{StaticResource GroupTitle}" VerticalAlignment="Center"/>
+                    </DockPanel>
+                    <TextBlock Style="{StaticResource Muted}" Text="Shapes you draw on the map are listed here." Visibility="{Binding Items.Count, ElementName=ShapesList, Converter={StaticResource NullToVisible}}"/>
+                    <ListView x:Name="ShapesList" ItemsSource="{Binding FogShapeCollection}" SelectedItem="{Binding SelectedFogShape}" MaxHeight="340" IsTextSearchEnabled="False">
+                        <ListView.ItemTemplate>
+                            <DataTemplate>
+                                <DockPanel Background="Transparent">
+                                    <ToggleButton DockPanel.Dock="Right" Style="{StaticResource IconToggle}" IsChecked="{Binding IsDeleted, Mode=TwoWay}" ToolTip="Delete">
+                                        <Path Style="{StaticResource IconSmall}" Data="{StaticResource Icon.Close}"/>
+                                    </ToggleButton>
+                                    <ToggleButton DockPanel.Dock="Right" Content="Enabled" MinHeight="26" Padding="10 0" Margin="8 0 4 0" IsChecked="{Binding IsFogEnabled, Mode=TwoWay}"/>
+                                    <TextBlock DockPanel.Dock="Right" Text="{Binding ShapeType}" Style="{StaticResource Muted}" VerticalAlignment="Center"/>
+                                    <TextBox Style="{StaticResource InlineTextBox}" Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" Margin="-4 0 8 0"/>
+                                </DockPanel>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                </StackPanel>
+            </Border>
+        </Popup>
+        <Button Style="{StaticResource DangerButton}" Content="Clear fog" Command="{Binding ClearFogCommand}" ToolTip="Delete all fog shapes"/>
+    </StackPanel>
 </UserControl>

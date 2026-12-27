@@ -5,7 +5,6 @@ using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
-using System.Reflection;
 using System.Windows.Input;
 using System.Windows.Media.Imaging;
 
@@ -14,6 +13,7 @@ namespace DigitalBattleMap.DataClasses;
 public class TokenListItem : PropertyHandler, ITokenLink, ILinkableObject, IDisposable
 {
     private Bitmap _bitmap;
+    private BitmapSource _avatarBitmapSource;
     private ITokenLinker _tokenLinker;
     private IPlayers _players;
     private ITokenListItemMultiActions _multiActions;
@@ -36,7 +36,6 @@ public class TokenListItem : PropertyHandler, ITokenLink, ILinkableObject, IDisp
         MoveToBackCommand = new RelayCommand(p => MoveToBack());
         LinkToTokenCommand = new RelayCommand(p => LinkToDifferentToken());
         AddToPlayerCommand = new RelayCommand(p => AddToPlayer());
-        ExpandConditionsCommand = new RelayCommand(p => ExpandConditions());
     }
 
     public TokenListItem(Token token, int id, ITokenLinker tokenLinker, IPlayers players, ITokenListItemMultiActions multiActions) : this()
@@ -76,11 +75,7 @@ public class TokenListItem : PropertyHandler, ITokenLink, ILinkableObject, IDisp
     [JsonIgnore]
     public bool IsAdditionalInfoVisible => DetermineAdditionalInfoVisible();
     [JsonIgnore]
-    public bool AreConditionsVisible { get => Get<bool>(); set => Set(value); }
-    [JsonIgnore]
-    public BitmapSource PlayerBitmapSource { get => IO.File.LoadBitmap(Assembly.GetExecutingAssembly().GetManifestResourceStream($"DigitalBattleMap.Resources.PlayerIcon.png")).ToBitmapImage(); }
-    [JsonIgnore]
-    public BitmapSource LinkBitmapSource { get => IO.File.LoadBitmap(Assembly.GetExecutingAssembly().GetManifestResourceStream($"DigitalBattleMap.Resources.LinkIcon.png")).ToBitmapImage(); }
+    public BitmapSource AvatarBitmapSource { get => _avatarBitmapSource ??= BitmapTools.ResizeBitmap(GetBitmap(), new Size<int> { Width = 72, Height = 72 }).ToBitmapImage(); }
 
     [JsonIgnore]
     public List<LinkableObject> LinkedObjects { get; set; } = new();
@@ -106,8 +101,6 @@ public class TokenListItem : PropertyHandler, ITokenLink, ILinkableObject, IDisp
     public ICommand LinkToTokenCommand { get; set; }
     [JsonIgnore]
     public ICommand AddToPlayerCommand { get; set; }
-    [JsonIgnore]
-    public ICommand ExpandConditionsCommand { get; set; }
 
     public Bitmap GetBitmap()
     {
@@ -306,11 +299,6 @@ public class TokenListItem : PropertyHandler, ITokenLink, ILinkableObject, IDisp
             Token.Orientation = orientation;
             NotifyTokenChanged();
         }
-    }
-
-    private void ExpandConditions()
-    {
-        AreConditionsVisible = !AreConditionsVisible;
     }
 
     private void HealthChanged(object? sender, TokenHealthChangedEventArgs e)

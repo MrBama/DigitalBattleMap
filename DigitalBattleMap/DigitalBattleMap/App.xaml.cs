@@ -1,4 +1,5 @@
-﻿using DigitalBattleMap.Interfaces;
+using DigitalBattleMap.DataClasses;
+using DigitalBattleMap.Interfaces;
 using DigitalBattleMap.Utilities;
 using DigitalBattleMap.ViewModels;
 using DigitalBattleMap.Views;
@@ -30,6 +31,7 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         DigitalBattleMap.Startup.PerformStartupChecks();
+        ThemeManager.Initialize(Settings.Load().Theme);
         MainWindow = new MainWindow(_windowService);
         MainWindow.Show();
         MainWindow.ContentRendered += OnContentRendered;

@@ -1,0 +1,39 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!--Same keys as Dark.xaml. ThemeManager swaps the two, so always use these brushes as DynamicResource.-->
+    <SolidColorBrush x:Key="Brush.Window" Color="#F6F5F2"/>
+    <SolidColorBrush x:Key="Brush.Bar" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="Brush.Popup" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="Brush.Card" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="Brush.Input" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="Brush.MapArea" Color="#DDDAD3"/>
+
+    <SolidColorBrush x:Key="Brush.Text" Color="#1C1B19"/>
+    <SolidColorBrush x:Key="Brush.TextSecondary" Color="#3A3833"/>
+    <SolidColorBrush x:Key="Brush.TextMuted" Color="#66625A"/>
+
+    <SolidColorBrush x:Key="Brush.Line" Color="#E0DDD6"/>
+    <SolidColorBrush x:Key="Brush.Separator" Color="#E8E5DE"/>
+    <SolidColorBrush x:Key="Brush.ControlBorder" Color="#D0CCC3"/>
+    <SolidColorBrush x:Key="Brush.InputBorder" Color="#AFA99C"/>
+    <SolidColorBrush x:Key="Brush.StrongBorder" Color="#857F72"/>
+
+    <SolidColorBrush x:Key="Brush.Control" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="Brush.ControlHover" Color="#F3F0E9"/>
+    <SolidColorBrush x:Key="Brush.Hover" Color="#F1EEE7"/>
+
+    <SolidColorBrush x:Key="Brush.Accent" Color="#F2A93B"/>
+    <SolidColorBrush x:Key="Brush.AccentHover" Color="#E39A2B"/>
+    <SolidColorBrush x:Key="Brush.AccentContent" Color="#1C1406"/>
+    <SolidColorBrush x:Key="Brush.AccentText" Color="#9A5B00"/>
+    <SolidColorBrush x:Key="Brush.Active" Color="#FDEFD6"/>
+    <SolidColorBrush x:Key="Brush.ActiveBorder" Color="#E0B25E"/>
+    <SolidColorBrush x:Key="Brush.ActiveText" Color="#7A4700"/>
+
+    <SolidColorBrush x:Key="Brush.Danger" Color="#C9363B"/>
+    <SolidColorBrush x:Key="Brush.DangerText" Color="#B3262B"/>
+    <SolidColorBrush x:Key="Brush.DangerSoft" Color="#FDECEC"/>
+    <SolidColorBrush x:Key="Brush.DangerBorder" Color="#EFB8BA"/>
+    <SolidColorBrush x:Key="Brush.Success" Color="#2F8A43"/>
+    <SolidColorBrush x:Key="Brush.Focus" Color="#1C7ED6"/>
+</ResourceDictionary>

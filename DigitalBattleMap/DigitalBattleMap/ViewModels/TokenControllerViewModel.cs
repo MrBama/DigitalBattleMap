@@ -54,6 +54,7 @@ public class TokenControllerViewModel : ControllerViewModelBase, ITokenLinker
         _webCommunication.OnSetHeight += SetHeight;
         _settings = settings;
         _settings.OnSettingChanged += SettingChanged;
+        ShowOnlyStatblock = _settings.ShowOnlyStatblock;
         _mapSize.OnGridSizeChanged += GridSizeChanged;
         HideDungeonMasterFeatures = _settings.HideDungeonMasterFeatures;
     }
@@ -84,7 +85,6 @@ public class TokenControllerViewModel : ControllerViewModelBase, ITokenLinker
         ClearTokensCommand = new RelayCommand(p => ClearTokens());
         TokenUpCommand = new RelayCommand(p => InitiativeUp());
         TokenDownCommand = new RelayCommand(p => InitiativeDown());
-        CustomTokensCommand = new RelayCommand(p => CustomTokens());
         SortInitiativeCommand = new RelayCommand(p => SortInitiative());
         UndoTokenMoveCommand = new RelayCommand(p => Undo());
         RedoTokenMoveCommand = new RelayCommand(p => Redo());
@@ -95,7 +95,6 @@ public class TokenControllerViewModel : ControllerViewModelBase, ITokenLinker
     public event EventHandler<ZoomAndEnhanceEventArgs> OnZoomAndEnhance;
     public event EventHandler<ToggleFogEventArgs> OnToggleFog;
 
-    public StatblocksViewModel StatblocksViewModel { get; set; } = new();
     public CommandHistory<TokenMoveCommand> TokenMoveHistory { get; set; } = new(30);
     public BitmapSource TokenBitmapSource { get => Get<BitmapSource>(); set => Set(value); }
     public BitmapSource VisibleTokensBitmapSource { get; private set; }
@@ -114,15 +113,14 @@ public class TokenControllerViewModel : ControllerViewModelBase, ITokenLinker
             NotifyPropertyChange(nameof(IsInitiativeDownButtonEnabled));
         });
     }
-    public List<TokenListItem> SelectedTokens { get => Get<List<TokenListItem>>(); set => Set(value); }
+    public List<TokenListItem> SelectedTokens { get => Get<List<TokenListItem>>(); set => Set(value, () => NotifyPropertyChange(nameof(IsMultipleTokensSelected))); }
+    public bool IsMultipleTokensSelected => SelectedTokens?.Count > 1;
     public bool IsInitiativeUpButtonEnabled { get => IsInitiativeUpAllowed(SelectedToken); }
     public bool IsInitiativeDownButtonEnabled { get => IsInitiativeDownAllowed(SelectedToken); }
-    public bool HideDungeonMasterFeatures { get => Get<bool>(); set => Set(value); }
+    public bool HideDungeonMasterFeatures { get => Get<bool>(); set => Set(value, () => IsStatblockShown &= !value); }
+    public bool IsStatblockShown { get => Get<bool>(); set => Set(value); }
+    public bool ShowOnlyStatblock { get => Get<bool>(); set => Set(value); }
     public ObservableCollection<TokenListItem> TokenList { get; set; } = new ObservableCollection<TokenListItem>();
-    public BitmapSource MapArrowUpBitmapSource { get => BitmapTools.CreateArrowButton(ArrowDirection.Up).ToBitmapImage(); }
-    public BitmapSource MapArrowDownBitmapSource { get => BitmapTools.CreateArrowButton(ArrowDirection.Down).ToBitmapImage(); }
-    public BitmapSource UndoBitmapSource { get => IO.File.LoadBitmap(Assembly.GetExecutingAssembly().GetManifestResourceStream($"DigitalBattleMap.Resources.UndoIcon.png")).ToBitmapImage(); }
-    public BitmapSource RedoBitmapSource { get => IO.File.LoadBitmap(Assembly.GetExecutingAssembly().GetManifestResourceStream($"DigitalBattleMap.Resources.RedoIcon.png")).ToBitmapImage(); }
     public MouseCanvasViewModel MouseCanvas { get => Get<MouseCanvasViewModel>(); private set => Set(value); }
 
     public ICommand AddTokenCommand { get; set; }
@@ -130,7 +128,6 @@ public class TokenControllerViewModel : ControllerViewModelBase, ITokenLinker
     public ICommand ClearTokensCommand { get; set; }
     public ICommand TokenUpCommand { get; set; }
     public ICommand TokenDownCommand { get; set; }
-    public ICommand CustomTokensCommand { get; set; }
     public ICommand SortInitiativeCommand { get; set; }
     public ICommand UndoTokenMoveCommand { get; set; }
     public ICommand RedoTokenMoveCommand { get; set; }
@@ -151,14 +148,14 @@ public class TokenControllerViewModel : ControllerViewModelBase, ITokenLinker
 
     public void AddToken()
     {
-        List<Token> tokens;
-
-        lock (_lock)
+        var selectTokenWindowViewModel = new SelectTokenWindowViewModel(GetAvailableTokens(), _settings.TokenGroups)
         {
-            tokens = [.. _monsterTokens.GetTokens().Clone(), .. _settings.CustomTokens.Clone()];
-        }
-
-        var selectTokenWindowViewModel = new SelectTokenWindowViewModel(tokens, _settings.TokenGroups);
+            EditCustomTokens = () =>
+            {
+                CustomTokens();
+                return (GetAvailableTokens(), _settings.TokenGroups);
+            }
+        };
         _windowService.ShowWindowDialog<SelectTokenWindow>(selectTokenWindowViewModel);
 
         lock (_lock)
@@ -175,7 +172,6 @@ public class TokenControllerViewModel : ControllerViewModelBase, ITokenLinker
 
                     SetPlayerProperties(tokenListItem);
                     TokenList.Add(tokenListItem);
-                    StatblocksViewModel.AddToken(tokenListItem);
                 }
 
                 SelectedToken = TokenList.Last();
@@ -192,11 +188,6 @@ public class TokenControllerViewModel : ControllerViewModelBase, ITokenLinker
             {
                 foreach (var tokenListItem in SelectedTokens)
                 {
-                    if (TokenList.Count(t => t.Token.Name == SelectedToken.Token.Name) == 1)
-                    {
-                        StatblocksViewModel.RemoveToken(SelectedToken);
-                    }
-
                     SelectedToken.Dispose();
                     TokenList.Remove(SelectedToken);
                 }
@@ -214,7 +205,6 @@ public class TokenControllerViewModel : ControllerViewModelBase, ITokenLinker
                 tokenListItem.Dispose();
             }
             TokenList.Clear();
-            StatblocksViewModel.Clear();
             TokenMoveHistory.Clear();
             CreateTokenBitmap();
         }
@@ -347,7 +337,6 @@ public class TokenControllerViewModel : ControllerViewModelBase, ITokenLinker
 
                 SetPlayerProperties(tokenListItem);
                 TokenList.Add(tokenListItem);
-                StatblocksViewModel.AddToken(tokenListItem);
             }
 
             CreateTokenBitmap();
@@ -368,7 +357,15 @@ public class TokenControllerViewModel : ControllerViewModelBase, ITokenLinker
         }
     }
 
-    public void CustomTokens()
+    private List<Token> GetAvailableTokens()
+    {
+        lock (_lock)
+        {
+            return [.. _monsterTokens.GetTokens().Clone(), .. _settings.CustomTokens.Clone()];
+        }
+    }
+
+    private void CustomTokens()
     {
         var customTokensWindowViewModel = new CustomTokensWindowViewModel(_windowService, _monsterTokens, _settings);
         _windowService.ShowWindowDialog<CustomTokensWindow>(customTokensWindowViewModel);
@@ -454,7 +451,7 @@ public class TokenControllerViewModel : ControllerViewModelBase, ITokenLinker
     {
         lock (_lock)
         {
-            if(_pressedKeys.Contains(Key.LeftAlt) || _pressedKeys.Contains(Key.RightAlt))
+            if (IsAltPressed())
             {
                 ToggleFogOfWar(e);
             }
@@ -696,6 +693,11 @@ public class TokenControllerViewModel : ControllerViewModelBase, ITokenLinker
     private static bool IsShiftPressed()
     {
         return Keyboard.Modifiers.HasFlag(ModifierKeys.Shift);
+    }
+
+    private static bool IsAltPressed()
+    {
+        return Keyboard.Modifiers.HasFlag(ModifierKeys.Alt);
     }
 
     private void RectangleAreaSelected(object? sender, RectangleF e)
@@ -1118,14 +1120,6 @@ public class TokenControllerViewModel : ControllerViewModelBase, ITokenLinker
 
     private void SelectedItemsChanged(SelectionChangedEventArgs eventArgs)
     {
-        foreach (var tokenListItem in TokenList)
-        {
-            if (SelectedToken == null || !SelectedToken.GetTokenIdentifier().Equals(tokenListItem.GetTokenIdentifier()))
-            {
-                tokenListItem.AreConditionsVisible = false;
-            }
-        }
-
         if (eventArgs.AddedItems.Count > 0 || eventArgs.RemovedItems.Count > 0)
         {
             if (!_changingInitiative)
@@ -1150,6 +1144,10 @@ public class TokenControllerViewModel : ControllerViewModelBase, ITokenLinker
         if (e.SettingName == nameof(Settings.HideDungeonMasterFeatures))
         {
             HideDungeonMasterFeatures = _settings.HideDungeonMasterFeatures;
+        }
+        else if (e.SettingName == nameof(Settings.ShowOnlyStatblock))
+        {
+            ShowOnlyStatblock = _settings.ShowOnlyStatblock;
         }
     }
 

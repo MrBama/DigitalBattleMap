@@ -75,8 +75,6 @@ public class RectangleFogShape : FogShape
 
     public override void UpdateControls()
     {
-        var infoBlock1 = new InfoBlock(ControlType.LMB, ControlType.Down, "Start drawing the rectangle from the corner of the start position");
-        var infoBlock2 = new InfoBlock(ControlType.LMB, ControlType.Up, "Complete drawing the rectangle");
-        NotifyControlUpdated("Rectangle drawing", new List<InfoBlock> { infoBlock1, infoBlock2 });
+        NotifyControlUpdated("Fog rectangle", new List<InfoBlock> { new(ControlType.LMB, "Hold and drag from corner to corner") });
     }
 }
