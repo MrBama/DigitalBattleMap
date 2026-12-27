@@ -961,6 +961,10 @@ body.page-map .app-main {
     -webkit-user-drag: none;
 }
 
+/* Clients send a white background as transparent pixels.
+   Only visible once a background is loaded, see onload/onerror in Map/Index.cshtml */
+#backgroundImage { background: #fff; }
+
 /* Shown underneath the layers until the DM shares a map */
 .map-empty {
     position: absolute;
