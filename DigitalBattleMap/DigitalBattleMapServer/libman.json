@@ -19,6 +19,15 @@
       "provider": "cdnjs",
       "library": "tagify@4.17.7",
       "destination": "wwwroot/lib/tagify/"
+    },
+    {
+      "provider": "unpkg",
+      "library": "@melloware/coloris@0.26.0",
+      "destination": "wwwroot/lib/coloris/",
+      "files": [
+        "dist/coloris.min.css",
+        "dist/umd/coloris.min.js"
+      ]
     }
   ]
 }
