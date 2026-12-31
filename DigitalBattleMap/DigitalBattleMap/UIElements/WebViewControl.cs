@@ -20,10 +20,10 @@ public class WebViewControl : WebView2
                     AreBrowserExtensionsEnabled = true
                 };
 
+                _isInitialized = true;
+
                 var env = await CoreWebView2Environment.CreateAsync("", null, options);
                 await EnsureCoreWebView2Async(env);
-
-                _isInitialized = true;
 
                 if(Page != null)
                 {
