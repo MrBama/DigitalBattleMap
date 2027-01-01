@@ -18,6 +18,7 @@ public class WindowService : IWindowService
             DataContext = dataContext
         };
         _windows[dataContext] = window;
+        window.Closed += (_, _) => _windows.Remove(dataContext);
         window.Show();
     }
 
@@ -34,6 +35,29 @@ public class WindowService : IWindowService
         if (_windows.ContainsKey(dataContext))
         {
             _windows[dataContext].Hide();
+        }
+    }
+
+    public bool ActivateWindow(object dataContext)
+    {
+        if (!_windows.TryGetValue(dataContext, out Window? window))
+        {
+            return false;
+        }
+
+        if (window.WindowState == WindowState.Minimized)
+        {
+            window.WindowState = WindowState.Normal;
+        }
+        window.Activate();
+        return true;
+    }
+
+    public void CloseWindow(object dataContext)
+    {
+        if (_windows.TryGetValue(dataContext, out Window? window))
+        {
+            window.Close();
         }
     }
 
@@ -122,7 +146,7 @@ public class WindowService : IWindowService
 
     public void CloseAllWindows()
     {
-        foreach (var window in _windows.Values)
+        foreach (var window in _windows.Values.ToList())
         {
             window.Close();
         }

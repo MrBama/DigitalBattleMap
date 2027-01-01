@@ -1,0 +1,188 @@
+<UserControl x:Class="DigitalBattleMap.Views.TokenLibraryView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:i="http://schemas.microsoft.com/xaml/behaviors"
+             xmlns:dataclasses="clr-namespace:DigitalBattleMap.DataClasses"
+             xmlns:viewmodels="clr-namespace:DigitalBattleMap.ViewModels"
+             xmlns:uielements="clr-namespace:DigitalBattleMap.UIElements"
+             xmlns:views="clr-namespace:DigitalBattleMap.Views"
+             mc:Ignorable="d"
+             d:DesignHeight="600" d:DesignWidth="1000"
+             d:DataContext="{d:DesignInstance viewmodels:SelectTokenWindowViewModel}">
+    <UserControl.Resources>
+        <uielements:BoolToVisibilityConverter x:Key="InvertedBoolToVisibilityConverter" IsInverted="True"/>
+        <uielements:PathToThumbnailConverter x:Key="PathToThumbnailConverter"/>
+    </UserControl.Resources>
+
+    <DockPanel>
+        <Border DockPanel.Dock="Left" Width="180" Background="{DynamicResource Brush.Bar}" BorderBrush="{DynamicResource Brush.Line}" BorderThickness="0 0 1 0" Padding="12"
+                Visibility="{Binding SearchTokenNameOnly, Converter={StaticResource InvertedBoolToVisibilityConverter}, ConverterParameter={x:Static Visibility.Collapsed}}">
+            <ListBox SelectedIndex="{Binding SelectedTabIndex}" ItemContainerStyle="{StaticResource NavItem}">
+                <ListBoxItem x:Name="TokensItem">Tokens</ListBoxItem>
+                <ListBoxItem x:Name="CustomTokensItem" AutomationProperties.Name="Custom Tokens" Visibility="{Binding IsLibrary, Converter={StaticResource BoolToVisible}}">
+                    <TextBlock Text="Custom Tokens" Margin="16 0 0 0"/>
+                </ListBoxItem>
+                <ListBoxItem x:Name="GroupsItem">Groups</ListBoxItem>
+            </ListBox>
+        </Border>
+
+        <Border DockPanel.Dock="Right" Width="230" Background="{DynamicResource Brush.Bar}" BorderBrush="{DynamicResource Brush.Line}" BorderThickness="1 0 0 0" Padding="18"
+                Visibility="{Binding SearchTokenNameOnly, Converter={StaticResource InvertedBoolToVisibilityConverter}, ConverterParameter={x:Static Visibility.Collapsed}}">
+            <Grid>
+                <StackPanel Visibility="{Binding IsSelected, ElementName=GroupsItem, Converter={StaticResource InvertedBoolToVisibilityConverter}, ConverterParameter={x:Static Visibility.Collapsed}}" IsEnabled="{Binding IsTokenSelected}">
+                    <Ellipse Width="96" Height="96" Stroke="{DynamicResource Brush.ControlBorder}">
+                        <Ellipse.Fill>
+                            <ImageBrush ImageSource="{Binding CurrentToken.ImagePath, Converter={StaticResource PathToThumbnailConverter}}" Stretch="UniformToFill"/>
+                        </Ellipse.Fill>
+                    </Ellipse>
+                    <TextBlock Text="{Binding CurrentToken.Name}" Style="{StaticResource GroupTitle}" TextAlignment="Center" TextWrapping="Wrap" Margin="0 12 0 18"/>
+                    <StackPanel Visibility="{Binding IsLibrary, Converter={StaticResource InvertedBoolToVisibilityConverter}, ConverterParameter={x:Static Visibility.Collapsed}}">
+                        <TextBlock Text="Size" Style="{StaticResource FieldLabel}" Margin="0 0 0 6"/>
+                        <ComboBox SelectedItem="{Binding SelectedTokenSize}">
+                            <dataclasses:TokenSize>Tiny</dataclasses:TokenSize>
+                            <dataclasses:TokenSize>Small</dataclasses:TokenSize>
+                            <dataclasses:TokenSize>Medium</dataclasses:TokenSize>
+                            <dataclasses:TokenSize>Large</dataclasses:TokenSize>
+                            <dataclasses:TokenSize>Huge</dataclasses:TokenSize>
+                            <dataclasses:TokenSize>Gargantuan</dataclasses:TokenSize>
+                        </ComboBox>
+                        <TextBlock Text="Number of tokens" Style="{StaticResource FieldLabel}" Margin="0 14 0 6"/>
+                        <TextBox Text="{Binding NumberOfTokens, UpdateSourceTrigger=PropertyChanged}"/>
+                    </StackPanel>
+                </StackPanel>
+                <DockPanel Visibility="{Binding IsSelected, ElementName=GroupsItem, Converter={StaticResource BoolToVisible}}">
+                    <Button DockPanel.Dock="Top" Style="{StaticResource PrimaryButton}" Content="Add token" Margin="0 0 0 18" Command="{Binding AddGroupTokenCommand}" IsEnabled="{Binding IsTokenSelected}" ToolTip="Add tokens to the selected group"
+                            Visibility="{Binding LibraryEditor, Converter={StaticResource NotNullToVisible}}"/>
+                    <TextBlock DockPanel.Dock="Top" Text="{Binding SelectedGroup.Name}" Style="{StaticResource GroupTitle}" TextWrapping="Wrap" Margin="0 0 0 12"/>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+                        <ItemsControl ItemsSource="{Binding GroupTokenNames}" Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <DockPanel>
+                                        <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Margin="6 0 0 0" ToolTip="Remove from the group" AutomationProperties.Name="Remove from the group"
+                                                Command="{Binding DataContext.RemoveGroupTokenCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"
+                                                Visibility="{Binding DataContext.LibraryEditor, RelativeSource={RelativeSource AncestorType=ItemsControl}, Converter={StaticResource NotNullToVisible}}">
+                                            <Path Style="{StaticResource IconSmall}" Data="{StaticResource Icon.Delete}"/>
+                                        </Button>
+                                        <TextBlock Text="{Binding}" Style="{StaticResource Muted}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0 2"/>
+                                    </DockPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </ScrollViewer>
+                </DockPanel>
+            </Grid>
+        </Border>
+
+        <DockPanel Margin="16 16 16 0">
+            <DockPanel DockPanel.Dock="Top" Margin="0 0 0 12">
+                <Grid DockPanel.Dock="Right" Visibility="{Binding LibraryEditor, Converter={StaticResource NotNullToVisible}}">
+                    <Button Style="{StaticResource PrimaryButton}" Content="Create Token" Height="38" Margin="8 0 0 0" Command="{Binding CreateTokenCommand}" ToolTip="Create your own token"
+                            Visibility="{Binding IsSelected, ElementName=CustomTokensItem, Converter={StaticResource BoolToVisible}}"/>
+                    <Button Style="{StaticResource PrimaryButton}" Content="Create group" Height="38" Margin="8 0 0 0" Command="{Binding CreateGroupCommand}" ToolTip="Create a group of tokens that you can add at once"
+                            Visibility="{Binding IsSelected, ElementName=GroupsItem, Converter={StaticResource BoolToVisible}}"/>
+                </Grid>
+                <views:SourceFilterView DockPanel.Dock="Right" DataContext="{Binding SourceFilter}" Margin="8 0 0 0"
+                                        Visibility="{Binding IsSelected, ElementName=TokensItem, Converter={StaticResource BoolToVisible}}"/>
+                <Grid>
+                    <TextBox x:Name="SearchTextBox" Height="38" Padding="34 0 8 0" Tag="Search by name" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"/>
+                    <Path Style="{StaticResource IconSmall}" Data="{StaticResource Icon.Search}" Stroke="{DynamicResource Brush.TextMuted}" HorizontalAlignment="Left" Margin="12 0 0 0" VerticalAlignment="Center"/>
+                </Grid>
+            </DockPanel>
+            <Grid>
+                <ListView ItemsSource="{Binding TokenList}" SelectedItem="{Binding SelectedToken}" IsTextSearchEnabled="False"
+                          Visibility="{Binding IsSelected, ElementName=TokensItem, Converter={StaticResource BoolToVisible}}">
+                    <i:Interaction.Behaviors>
+                        <uielements:ScrollIntoViewBehavior/>
+                        <uielements:FilterListViewBehavior FilterKeyword="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" FilterPropertyName="Name" FilteredItems="{Binding FilteredTokenList}"/>
+                    </i:Interaction.Behaviors>
+                    <ListView.ItemTemplate>
+                        <DataTemplate>
+                            <DockPanel Background="Transparent" Height="48">
+                                <Ellipse Width="36" Height="36" Stroke="{DynamicResource Brush.ControlBorder}">
+                                    <Ellipse.Fill>
+                                        <ImageBrush ImageSource="{Binding ImagePath, Converter={StaticResource PathToThumbnailConverter}}" Stretch="UniformToFill"/>
+                                    </Ellipse.Fill>
+                                </Ellipse>
+                                <Grid DockPanel.Dock="Right" Width="104">
+                                    <Border Style="{StaticResource Pill}" ToolTip="{Binding SourceName}" Visibility="{Binding Source, Converter={StaticResource NotNullToVisible}}">
+                                        <TextBlock Text="{Binding Source}"/>
+                                    </Border>
+                                </Grid>
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding Size}" Style="{StaticResource Muted}" Width="80" VerticalAlignment="Center"/>
+                                <TextBlock Text="{Binding Name}" FontWeight="Medium" Margin="12 0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                            </DockPanel>
+                        </DataTemplate>
+                    </ListView.ItemTemplate>
+                </ListView>
+                <ListView ItemsSource="{Binding CustomTokenList}" SelectedItem="{Binding SelectedCustomToken}" IsTextSearchEnabled="False"
+                          Visibility="{Binding IsSelected, ElementName=CustomTokensItem, Converter={StaticResource BoolToVisible}}">
+                    <i:Interaction.Behaviors>
+                        <uielements:ScrollIntoViewBehavior/>
+                        <uielements:FilterListViewBehavior FilterKeyword="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" FilterPropertyName="Name" FilteredItems="{Binding FilteredCustomTokenList}"/>
+                    </i:Interaction.Behaviors>
+                    <ListView.ItemTemplate>
+                        <DataTemplate>
+                            <DockPanel Background="Transparent" Height="48">
+                                <DockPanel.InputBindings>
+                                    <MouseBinding MouseAction="LeftDoubleClick" Command="{Binding DataContext.EditTokenCommand, RelativeSource={RelativeSource AncestorType=ListView}}" CommandParameter="{Binding}"/>
+                                </DockPanel.InputBindings>
+                                <Ellipse Width="36" Height="36" Stroke="{DynamicResource Brush.ControlBorder}">
+                                    <Ellipse.Fill>
+                                        <ImageBrush ImageSource="{Binding ImagePath, Converter={StaticResource PathToThumbnailConverter}}" Stretch="UniformToFill"/>
+                                    </Ellipse.Fill>
+                                </Ellipse>
+                                <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="…" ToolTip="Edit, copy or delete" AutomationProperties.Name="Token options"
+                                        Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=ListView}}"
+                                        Visibility="{Binding DataContext.LibraryEditor, RelativeSource={RelativeSource AncestorType=ListView}, Converter={StaticResource NotNullToVisible}}">
+                                    <i:Interaction.Behaviors>
+                                        <uielements:OpenContextMenuBehavior/>
+                                    </i:Interaction.Behaviors>
+                                    <Button.ContextMenu>
+                                        <ContextMenu>
+                                            <MenuItem Header="Edit" Command="{Binding PlacementTarget.Tag.EditTokenCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                                            <MenuItem Header="Copy" Command="{Binding PlacementTarget.Tag.CopyTokenCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                                            <Separator/>
+                                            <MenuItem Header="Delete" Style="{StaticResource DangerMenuItem}" Command="{Binding PlacementTarget.Tag.DeleteTokenCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                                        </ContextMenu>
+                                    </Button.ContextMenu>
+                                </Button>
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding Size}" Style="{StaticResource Muted}" Width="80" VerticalAlignment="Center"/>
+                                <TextBlock Text="{Binding Name}" FontWeight="Medium" Margin="12 0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                            </DockPanel>
+                        </DataTemplate>
+                    </ListView.ItemTemplate>
+                </ListView>
+                <ListView ItemsSource="{Binding GroupList}" SelectedItem="{Binding SelectedGroup}" IsTextSearchEnabled="False"
+                          Visibility="{Binding IsSelected, ElementName=GroupsItem, Converter={StaticResource BoolToVisible}}">
+                    <i:Interaction.Behaviors>
+                        <uielements:FilterListViewBehavior FilterKeyword="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" FilterPropertyName="Name" FilteredItems="{Binding FilteredGroupList}"/>
+                    </i:Interaction.Behaviors>
+                    <ListView.ItemTemplate>
+                        <DataTemplate>
+                            <DockPanel Background="Transparent" Height="42">
+                                <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Content="…" Margin="12 0 0 0" ToolTip="Rename or delete" AutomationProperties.Name="Group options"
+                                        Tag="{Binding DataContext, RelativeSource={RelativeSource AncestorType=ListView}}"
+                                        Visibility="{Binding DataContext.LibraryEditor, RelativeSource={RelativeSource AncestorType=ListView}, Converter={StaticResource NotNullToVisible}}">
+                                    <i:Interaction.Behaviors>
+                                        <uielements:OpenContextMenuBehavior/>
+                                    </i:Interaction.Behaviors>
+                                    <Button.ContextMenu>
+                                        <ContextMenu>
+                                            <MenuItem Header="Rename" Command="{Binding PlacementTarget.Tag.RenameGroupCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                                            <MenuItem Header="Delete" Style="{StaticResource DangerMenuItem}" Command="{Binding PlacementTarget.Tag.DeleteGroupCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}" CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}"/>
+                                        </ContextMenu>
+                                    </Button.ContextMenu>
+                                </Button>
+                                <TextBlock DockPanel.Dock="Right" Text="{Binding TokenNames.Count, StringFormat={}{0} tokens}" Style="{StaticResource Muted}" VerticalAlignment="Center"/>
+                                <TextBlock Text="{Binding Name}" FontWeight="Medium" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                            </DockPanel>
+                        </DataTemplate>
+                    </ListView.ItemTemplate>
+                </ListView>
+            </Grid>
+        </DockPanel>
+    </DockPanel>
+</UserControl>

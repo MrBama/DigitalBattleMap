@@ -1,0 +1,30 @@
+<Window x:Class="DigitalBattleMap.Views.ConfirmActionWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:i="http://schemas.microsoft.com/xaml/behaviors"
+        xmlns:viewmodels="clr-namespace:DigitalBattleMap.ViewModels"
+        mc:Ignorable="d"
+        Title="{Binding Header}" Width="500"
+        SizeToContent="Height"
+        Style="{StaticResource DialogWindow}"
+        WindowStartupLocation="CenterScreen">
+    <Window.DataContext>
+        <viewmodels:ConfirmActionWindowViewModel/>
+    </Window.DataContext>
+
+    <StackPanel Margin="20">
+        <TextBlock Text="{Binding Question}" TextWrapping="Wrap"/>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0 20 0 0">
+            <Button Content="{Binding CancelButtonText}" MinWidth="90" Margin="0 0 8 0" IsCancel="True"/>
+            <Button Style="{StaticResource PrimaryButton}" Content="{Binding ConfirmButtonText}" MinWidth="90" Command="{Binding ConfirmCommand}">
+                <i:Interaction.Triggers>
+                    <i:EventTrigger EventName="Click">
+                        <i:CallMethodAction MethodName="Close" TargetObject="{Binding RelativeSource={RelativeSource Mode=FindAncestor, AncestorType=Window}}"/>
+                    </i:EventTrigger>
+                </i:Interaction.Triggers>
+            </Button>
+        </StackPanel>
+    </StackPanel>
+</Window>

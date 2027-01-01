@@ -1,4 +1,5 @@
 ﻿using DigitalBattleMap.DataClasses;
+using DigitalBattleMap.DataClasses.FiveETools;
 using DigitalBattleMap.DrawingShapes;
 using DigitalBattleMap.FogShapes;
 using DigitalBattleMap.Utilities;
@@ -67,6 +68,12 @@ public class SaveFile
                     IO.File.WriteAllText(markdownPath, markdownStatblock.GetMarkdown());
                     markdownStatblock.MarkdownPath = "";
                 }
+                else if (TokenList[i].Token.Statblock is FiveEToolsStatblock fiveEToolsStatblock)
+                {
+                    string jsonPath = Path.Combine(tempDirectory.Path, $"Statblock{i}.json");
+                    BestiarySerializer.Save(fiveEToolsStatblock.GetBestiary(), jsonPath);
+                    fiveEToolsStatblock.JsonPath = "";
+                }
             }
 
             var pathWithExtension = Path.ChangeExtension(path, ".dbm");
@@ -132,6 +139,15 @@ public class SaveFile
                     var markdownPath = Path.Combine(tempDirectory.Path, $"Markdown{i}.md");
                     markdownStatblock.MarkdownPath = markdownPath;
                     markdownStatblock.GetMarkdown();
+                }
+                else if (saveFile.TokenList[i].Token.Statblock is FiveEToolsStatblock fiveEToolsStatblock)
+                {
+                    string jsonPath = Path.Combine(tempDirectory.Path, $"Statblock{i}.json");
+                    if (IO.File.Exists(jsonPath)) // Older save files do not contain the json
+                    {
+                        fiveEToolsStatblock.JsonPath = jsonPath;
+                        fiveEToolsStatblock.GetBestiary();
+                    }
                 }
             }
 

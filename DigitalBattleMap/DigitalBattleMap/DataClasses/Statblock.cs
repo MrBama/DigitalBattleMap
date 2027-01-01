@@ -3,6 +3,7 @@ using Markdig;
 using Newtonsoft.Json;
 using System;
 using System.IO;
+using DigitalBattleMap.DataClasses.FiveETools;
 
 namespace DigitalBattleMap.DataClasses;
 
@@ -104,5 +105,48 @@ public class MarkdownStatblock : Statblock
         var pipeline = new MarkdownPipelineBuilder().UseAdvancedExtensions().Build();
         var html = Markdown.ToHtml(GetMarkdown(), pipeline);
         return new WebViewPage(html);
+    }
+}
+
+public class FiveEToolsStatblock : Statblock
+{
+    private Bestiary? _bestiary;
+
+    public FiveEToolsStatblock() : base("")
+    {
+        _bestiary = new Bestiary();
+    }
+
+    [JsonConstructor]
+    public FiveEToolsStatblock(string name, string jsonPath) : base(name)
+    {
+        JsonPath = jsonPath;
+    }
+
+    public string JsonPath { get; set; } = "";
+
+    public Bestiary GetBestiary()
+    {
+        _bestiary ??= BestiarySerializer.Load(JsonPath);
+        return _bestiary;
+    }
+
+    public override void Persist(string name)
+    {
+        Bestiary bestiary = GetBestiary();
+        bestiary.Name = name;
+        Name = name;
+        JsonPath = Path.Combine(Constants.CustomTokensPath, $"{name}.json");
+        BestiarySerializer.Save(bestiary, JsonPath);
+    }
+
+    public override object Clone()
+    {
+        return new FiveEToolsStatblock(Name, JsonPath);
+    }
+
+    protected override WebViewPage GetWebViewPage()
+    {
+        return new WebViewPage("<p>5e tools statblocks cannot be shown yet.</p>");
     }
 }

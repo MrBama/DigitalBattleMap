@@ -1,0 +1,77 @@
+<Window x:Class="DigitalBattleMap.Views.EditTokenWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:i="http://schemas.microsoft.com/xaml/behaviors"
+        xmlns:dataclasses="clr-namespace:DigitalBattleMap.DataClasses"
+        xmlns:viewmodels="clr-namespace:DigitalBattleMap.ViewModels"
+        xmlns:views="clr-namespace:DigitalBattleMap.Views"
+        mc:Ignorable="d"
+        d:DataContext="{d:DesignInstance viewmodels:EditTokenWindowViewModel}"
+        Title="{Binding Token.Name, StringFormat=Edit {0}}" Width="1200" Height="760" MinWidth="620" MinHeight="420"
+        Style="{StaticResource DialogWindow}"
+        WindowStartupLocation="CenterScreen">
+    <DockPanel>
+        <Border DockPanel.Dock="Bottom" Background="{DynamicResource Brush.Bar}" BorderBrush="{DynamicResource Brush.Line}" BorderThickness="0 1 0 0" Padding="20 12">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Content="Cancel" MinWidth="90" Margin="0 0 8 0">
+                    <i:Interaction.Triggers>
+                        <i:EventTrigger EventName="Click">
+                            <i:CallMethodAction MethodName="Close" TargetObject="{Binding RelativeSource={RelativeSource Mode=FindAncestor, AncestorType=Window}}"/>
+                        </i:EventTrigger>
+                    </i:Interaction.Triggers>
+                </Button>
+                <Button Style="{StaticResource PrimaryButton}" Content="Save changes" MinWidth="120" Command="{Binding SaveCommand}" IsEnabled="{Binding Details.IsValid}"/>
+            </StackPanel>
+        </Border>
+
+        <!--Sections-->
+        <Border DockPanel.Dock="Left" Width="180" Background="{DynamicResource Brush.Bar}" BorderBrush="{DynamicResource Brush.Line}" BorderThickness="0 0 1 0" Padding="12">
+            <ListBox SelectedIndex="0" ItemContainerStyle="{StaticResource NavItem}">
+                <ListBoxItem x:Name="TokenItem">Token</ListBoxItem>
+                <ListBoxItem x:Name="StatblockItem">Statblock</ListBoxItem>
+            </ListBox>
+        </Border>
+
+        <Grid>
+            <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False" Visibility="{Binding IsSelected, ElementName=TokenItem, Converter={StaticResource BoolToVisible}}">
+                <StackPanel Margin="28 24">
+                    <TextBlock Text="Token" Style="{StaticResource Heading}" Margin="0 0 0 20"/>
+                    <views:TokenDetailsView DataContext="{Binding Details}"/>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!--Not in a scroll viewer, the markdown editor fills the available height-->
+            <DockPanel Margin="28 24" Visibility="{Binding IsSelected, ElementName=StatblockItem, Converter={StaticResource BoolToVisible}}">
+                <TextBlock DockPanel.Dock="Top" Text="Statblock" Style="{StaticResource Heading}" Margin="0 0 0 20"/>
+                <Grid DataContext="{Binding Details.Statblock}">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="auto"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <Border Style="{StaticResource Segment}" Margin="0 0 0 16">
+                        <StackPanel Orientation="Horizontal">
+                            <RadioButton Style="{StaticResource SegmentItem}" Content="None" IsChecked="{Binding SelectedType, Converter={StaticResource EqualsConverter}, ConverterParameter={x:Static dataclasses:StatblockType.None}}"/>
+                            <RadioButton Style="{StaticResource SegmentItem}" Content="Markdown" IsChecked="{Binding SelectedType, Converter={StaticResource EqualsConverter}, ConverterParameter={x:Static dataclasses:StatblockType.Markdown}}"/>
+                            <RadioButton Style="{StaticResource SegmentItem}" Content="5e tools" IsChecked="{Binding SelectedType, Converter={StaticResource EqualsConverter}, ConverterParameter={x:Static dataclasses:StatblockType.FiveETools}}"/>
+                        </StackPanel>
+                    </Border>
+                    <TextBlock Grid.Row="1" Text="This token has no statblock." Style="{StaticResource Muted}" Visibility="{Binding SelectedType, Converter={StaticResource EqualsToVisible}, ConverterParameter={x:Static dataclasses:StatblockType.None}}"/>
+                    <!--The template delays loading the web view until the markdown is shown-->
+                    <ContentControl Grid.Row="1" Content="{Binding}" Focusable="False" Visibility="{Binding SelectedType, Converter={StaticResource EqualsToVisible}, ConverterParameter={x:Static dataclasses:StatblockType.Markdown}}">
+                        <ContentControl.ContentTemplate>
+                            <DataTemplate>
+                                <views:MarkdownStatblockView/>
+                            </DataTemplate>
+                        </ContentControl.ContentTemplate>
+                    </ContentControl>
+                    <!--The DataContext is set on the view in the grid, so the Visibility can use the statblock editor-->
+                    <Grid Grid.Row="1" Visibility="{Binding SelectedType, Converter={StaticResource EqualsToVisible}, ConverterParameter={x:Static dataclasses:StatblockType.FiveETools}}">
+                        <views:FiveEToolsStatblockView DataContext="{Binding FiveETools}"/>
+                    </Grid>
+                </Grid>
+            </DockPanel>
+        </Grid>
+    </DockPanel>
+</Window>

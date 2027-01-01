@@ -48,6 +48,7 @@ public class MainWindowViewModel : ViewModelBase, IMapSize
         // This is required to render MainWindow in editor
         IO.Initialize(new Directory(), new File(), new ZipFile());
         CampaignController = new();
+        TokenLibrary = new();
         BackgroundController = new();
         FogController = new();
         DrawingController = new();
@@ -93,6 +94,7 @@ public class MainWindowViewModel : ViewModelBase, IMapSize
     public MouseCanvasViewModel MouseCanvas { get => Get<MouseCanvasViewModel>(); set => Set(value); }
 
     public CampaignControllerViewModel CampaignController { get; set; }
+    public SelectTokenWindowViewModel TokenLibrary { get; set; }
     public BackgroundControllerViewModel BackgroundController { get; set; }
     public FogControllerViewModel FogController { get; set; }
     public DrawingControllerViewModel DrawingController { get; set; }
@@ -154,6 +156,14 @@ public class MainWindowViewModel : ViewModelBase, IMapSize
 
         CampaignController = new CampaignControllerViewModel(_windowService, _connectionManager, _monsterTokens, _settings);
 
+        TokenLibraryEditor tokenLibraryEditor = new(_windowService, _monsterTokens, _settings);
+        TokenLibrary = new SelectTokenWindowViewModel(tokenLibraryEditor.GetTokens(), tokenLibraryEditor.Groups)
+        {
+            LibraryEditor = tokenLibraryEditor,
+            IsLibrary = true
+        };
+        tokenLibraryEditor.OnTokenEdited += (_, e) => TokenLibrary.UpdateEditedToken(e);
+
         BackgroundController = new BackgroundControllerViewModel(_windowService, this, _settings);
         BackgroundController.OnGridSizeChanged += OnBackgroundGridSizeChanged;
         BackgroundController.OnZoomAndEnhance += OnZoomAndEnhance;
@@ -164,7 +174,7 @@ public class MainWindowViewModel : ViewModelBase, IMapSize
         FogController.OnFogShapeUpdated += FogShapesUpdated;
         FogController.OnControlUpdated += ControlUpdated;
 
-        TokenController = new TokenControllerViewModel(_windowService, _connectionManager, this, _monsterTokens, CampaignController, _settings);
+        TokenController = new TokenControllerViewModel(_windowService, _connectionManager, this, tokenLibraryEditor, CampaignController, _settings);
         TokenController.OnZoomAndEnhance += OnZoomAndEnhance;
         TokenController.OnTokenBitmapUpdated += TokenBitmapUpdated;
         TokenController.OnToggleFog += ToggleFog;
@@ -430,6 +440,11 @@ public class MainWindowViewModel : ViewModelBase, IMapSize
         {
             _monsterTokens.ReloadTokens();
         }
+
+        if (SelectedView == MainView.Tokens)
+        {
+            TokenLibrary.Refresh();    
+        }
     }
 
     private MainView GetSelectedView()
@@ -442,6 +457,7 @@ public class MainWindowViewModel : ViewModelBase, IMapSize
         return SelectedTabIndex switch
         {
             TabIndex.Campaign => MainView.Campaign,
+            TabIndex.TokenLibrary => MainView.Tokens,
             TabIndex.Background => MainView.Background,
             _ => MainView.Map
         };
@@ -449,9 +465,15 @@ public class MainWindowViewModel : ViewModelBase, IMapSize
 
     private void SetSelectedView(MainView view)
     {
+        if (view == MainView.Tokens)
+        {
+            TokenLibrary.Refresh();
+        }
+
         SelectedTabIndex = view switch
         {
             MainView.Campaign => TabIndex.Campaign,
+            MainView.Tokens => TabIndex.TokenLibrary,
             MainView.Background => TabIndex.Background,
             _ => _lastSelectedTool
         };
@@ -468,7 +490,7 @@ public class MainWindowViewModel : ViewModelBase, IMapSize
     {
         Ruler.Clear();
 
-        if (SelectedTabIndex is not (TabIndex.Campaign or TabIndex.Background))
+        if (SelectedTabIndex is not (TabIndex.Campaign or TabIndex.TokenLibrary or TabIndex.Background))
         {
             _lastSelectedTool = SelectedTabIndex;
         }
@@ -484,6 +506,9 @@ public class MainWindowViewModel : ViewModelBase, IMapSize
                 MouseCanvas = CampaignController.MouseCanvas;
                 ShowControlHints("Campaign", new List<InfoBlock>());
                 DrawingCanvasZIndex = 0;
+                break;
+            case TabIndex.TokenLibrary:
+                ShowControlHints("Tokens", new List<InfoBlock>());
                 break;
             case TabIndex.Background:
                 MouseInputCanvasVisibility = Visibility.Visible;

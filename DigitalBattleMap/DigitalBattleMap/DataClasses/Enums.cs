@@ -9,6 +9,7 @@ public static class TabIndex
     public const int Tokens = 4;
     public const int Ping = 5;
     public const int Ruler = 6;
+    public const int TokenLibrary = 7;
 }
 
 public static class TabMapIndex
@@ -22,6 +23,7 @@ public enum MainView
     Map,
     Overview,
     Campaign,
+    Tokens,
     Background
 }
 
@@ -63,6 +65,13 @@ public enum TokenOrientation
     East,
     South,
     West
+}
+
+public enum StatblockType
+{
+    None,
+    Markdown,
+    FiveETools
 }
 
 public enum ZLevelDirection

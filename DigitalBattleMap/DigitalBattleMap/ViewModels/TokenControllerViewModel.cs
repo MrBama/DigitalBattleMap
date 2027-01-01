@@ -22,9 +22,9 @@ public class TokenControllerViewModel : ControllerViewModelBase, ITokenLinker
     private IWebCommunication _webCommunication;
     private Bitmap _tokenBitmap;
     private Bitmap _visibleTokensBitmap;
-    private IMonsterTokens _monsterTokens;
     private IPlayers _players;
     private Settings _settings;
+    private TokenLibraryEditor _tokenLibraryEditor;
     private static object _lock = new();
     private bool _changingInitiative = false;
     private bool _blockTokenBitmapCreation = false;
@@ -40,12 +40,11 @@ public class TokenControllerViewModel : ControllerViewModelBase, ITokenLinker
         Initialize();
     }
 
-    public TokenControllerViewModel(IWindowService windowService, IWebCommunication webCommunication, IMapSize mapSize, IMonsterTokens monsterTokens, IPlayers players, Settings settings) : base(mapSize)
+    public TokenControllerViewModel(IWindowService windowService, IWebCommunication webCommunication, IMapSize mapSize, TokenLibraryEditor tokenLibraryEditor, IPlayers players, Settings settings) : base(mapSize)
     {
         Initialize();
         _windowService = windowService;
         _webCommunication = webCommunication;
-        _monsterTokens = monsterTokens;
         _players = players;
         _players.OnOrientationChanged += TokensOrientationChanged;
         _webCommunication.OnMoveToken += MoveTokenFromWeb;
@@ -53,6 +52,7 @@ public class TokenControllerViewModel : ControllerViewModelBase, ITokenLinker
         _webCommunication.OnGetConditions += GetConditions;
         _webCommunication.OnSetHeight += SetHeight;
         _settings = settings;
+        _tokenLibraryEditor = tokenLibraryEditor;
         _settings.OnSettingChanged += SettingChanged;
         ShowOnlyStatblock = _settings.ShowOnlyStatblock;
         _mapSize.OnGridSizeChanged += GridSizeChanged;
@@ -148,13 +148,9 @@ public class TokenControllerViewModel : ControllerViewModelBase, ITokenLinker
 
     public void AddToken()
     {
-        var selectTokenWindowViewModel = new SelectTokenWindowViewModel(GetAvailableTokens(), _settings.TokenGroups)
+        SelectTokenWindowViewModel selectTokenWindowViewModel = new(_tokenLibraryEditor.GetTokens(), _tokenLibraryEditor.Groups)
         {
-            EditCustomTokens = () =>
-            {
-                CustomTokens();
-                return (GetAvailableTokens(), _settings.TokenGroups);
-            }
+            LibraryEditor = _tokenLibraryEditor
         };
         _windowService.ShowWindowDialog<SelectTokenWindow>(selectTokenWindowViewModel);
 
@@ -355,20 +351,6 @@ public class TokenControllerViewModel : ControllerViewModelBase, ITokenLinker
                 }
             }
         }
-    }
-
-    private List<Token> GetAvailableTokens()
-    {
-        lock (_lock)
-        {
-            return [.. _monsterTokens.GetTokens().Clone(), .. _settings.CustomTokens.Clone()];
-        }
-    }
-
-    private void CustomTokens()
-    {
-        var customTokensWindowViewModel = new CustomTokensWindowViewModel(_windowService, _monsterTokens, _settings);
-        _windowService.ShowWindowDialog<CustomTokensWindow>(customTokensWindowViewModel);
     }
 
     public override void Zoom(double zoomFactor)

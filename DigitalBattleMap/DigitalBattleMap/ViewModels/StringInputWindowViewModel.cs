@@ -35,6 +35,7 @@ public class StringInputWindowViewModel : ViewModelBase
     public string ErrorMessage { get => Get<string>(); set => Set(value, () => NotifyPropertyChange(nameof(ShowErrorMessage))); }
     public bool ShowErrorMessage { get => ErrorMessage != null && ErrorMessage != ""; }
     public bool Success { get; set; }
+    public string OkButtonText { get; set; } = "Ok";
     public bool IsOkEnabled { get => Get<bool>(); set => Set(value); }
 
     public ICommand OkCommand { get; set; }

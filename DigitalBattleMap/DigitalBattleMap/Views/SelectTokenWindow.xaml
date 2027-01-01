@@ -4,22 +4,15 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:i="http://schemas.microsoft.com/xaml/behaviors"
-        xmlns:dataclasses="clr-namespace:DigitalBattleMap.DataClasses"
         xmlns:viewmodels="clr-namespace:DigitalBattleMap.ViewModels"
-        xmlns:uielements="clr-namespace:DigitalBattleMap.UIElements"
         xmlns:views="clr-namespace:DigitalBattleMap.Views"
         mc:Ignorable="d"
         Title="Add tokens" Height="720" Width="1000" MinWidth="820" MinHeight="420"
         Style="{StaticResource DialogWindow}"
-        WindowStartupLocation="CenterScreen"
-        FocusManager.FocusedElement="{Binding ElementName=SearchTextBox}">
+        WindowStartupLocation="CenterScreen">
     <Window.DataContext>
         <viewmodels:SelectTokenWindowViewModel/>
     </Window.DataContext>
-    <Window.Resources>
-        <uielements:BoolToVisibilityConverter x:Key="InvertedBoolToVisibilityConverter" IsInverted="True"/>
-        <uielements:PathToThumbnailConverter x:Key="PathToThumbnailConverter"/>
-    </Window.Resources>
 
     <i:Interaction.Triggers>
         <i:EventTrigger EventName="PreviewKeyDown">
@@ -41,105 +34,6 @@
             </StackPanel>
         </Border>
 
-        <!--Categories-->
-        <Border DockPanel.Dock="Left" Width="180" Background="{DynamicResource Brush.Bar}" BorderBrush="{DynamicResource Brush.Line}" BorderThickness="0 0 1 0" Padding="12"
-                Visibility="{Binding SearchTokenNameOnly, Converter={StaticResource InvertedBoolToVisibilityConverter}, ConverterParameter={x:Static Visibility.Collapsed}}">
-            <DockPanel>
-                <Button DockPanel.Dock="Bottom" Content="Custom tokens…" Command="{Binding CustomTokensCommand}" ToolTip="Create and edit your own tokens and groups"
-                        Visibility="{Binding EditCustomTokens, Converter={StaticResource NotNullToVisible}}"/>
-                <ListBox SelectedIndex="{Binding SelectedTabIndex}" ItemContainerStyle="{StaticResource NavItem}">
-                    <ListBoxItem x:Name="TokensItem">Tokens</ListBoxItem>
-                    <ListBoxItem x:Name="GroupsItem">Groups</ListBoxItem>
-                </ListBox>
-            </DockPanel>
-        </Border>
-
-        <!--Options of the selected token-->
-        <Border DockPanel.Dock="Right" Width="230" Background="{DynamicResource Brush.Bar}" BorderBrush="{DynamicResource Brush.Line}" BorderThickness="1 0 0 0" Padding="18"
-                Visibility="{Binding SearchTokenNameOnly, Converter={StaticResource InvertedBoolToVisibilityConverter}, ConverterParameter={x:Static Visibility.Collapsed}}">
-            <Grid>
-                <StackPanel Visibility="{Binding IsSelected, ElementName=TokensItem, Converter={StaticResource BoolToVisible}}" IsEnabled="{Binding IsTokenSelected}">
-                    <Ellipse Width="96" Height="96" Stroke="{DynamicResource Brush.ControlBorder}">
-                        <Ellipse.Fill>
-                            <ImageBrush ImageSource="{Binding SelectedToken.ImagePath, Converter={StaticResource PathToThumbnailConverter}}" Stretch="UniformToFill"/>
-                        </Ellipse.Fill>
-                    </Ellipse>
-                    <TextBlock Text="{Binding SelectedToken.Name}" Style="{StaticResource GroupTitle}" TextAlignment="Center" TextWrapping="Wrap" Margin="0 12 0 18"/>
-                    <TextBlock Text="Size" Style="{StaticResource FieldLabel}" Margin="0 0 0 6"/>
-                    <ComboBox SelectedItem="{Binding SelectedTokenSize}">
-                        <dataclasses:TokenSize>Tiny</dataclasses:TokenSize>
-                        <dataclasses:TokenSize>Small</dataclasses:TokenSize>
-                        <dataclasses:TokenSize>Medium</dataclasses:TokenSize>
-                        <dataclasses:TokenSize>Large</dataclasses:TokenSize>
-                        <dataclasses:TokenSize>Huge</dataclasses:TokenSize>
-                        <dataclasses:TokenSize>Gargantuan</dataclasses:TokenSize>
-                    </ComboBox>
-                    <TextBlock Text="Number of tokens" Style="{StaticResource FieldLabel}" Margin="0 14 0 6"/>
-                    <TextBox Text="{Binding NumberOfTokens, UpdateSourceTrigger=PropertyChanged}"/>
-                </StackPanel>
-                <StackPanel Visibility="{Binding IsSelected, ElementName=GroupsItem, Converter={StaticResource BoolToVisible}}">
-                    <TextBlock Text="{Binding SelectedGroup.Name}" Style="{StaticResource GroupTitle}" TextWrapping="Wrap" Margin="0 0 0 12"/>
-                    <ItemsControl ItemsSource="{Binding SelectedGroup.TokenNames}" Focusable="False">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <TextBlock Text="{Binding}" Style="{StaticResource Muted}" Margin="0 0 0 4"/>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </StackPanel>
-            </Grid>
-        </Border>
-
-        <DockPanel Margin="16 16 16 0">
-            <DockPanel DockPanel.Dock="Top" Margin="0 0 0 12">
-                <views:SourceFilterView DockPanel.Dock="Right" DataContext="{Binding SourceFilter}" Margin="8 0 0 0"
-                                        Visibility="{Binding IsSelected, ElementName=TokensItem, Converter={StaticResource BoolToVisible}}"/>
-                <Grid>
-                    <TextBox x:Name="SearchTextBox" Height="38" Padding="34 0 8 0" Tag="Search by name" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"/>
-                    <Path Style="{StaticResource IconSmall}" Data="{StaticResource Icon.Search}" Stroke="{DynamicResource Brush.TextMuted}" HorizontalAlignment="Left" Margin="12 0 0 0" VerticalAlignment="Center"/>
-                </Grid>
-            </DockPanel>
-            <Grid>
-                <ListView ItemsSource="{Binding TokenList}" SelectedItem="{Binding SelectedToken}" IsTextSearchEnabled="False"
-                          Visibility="{Binding IsSelected, ElementName=TokensItem, Converter={StaticResource BoolToVisible}}">
-                    <i:Interaction.Behaviors>
-                        <uielements:ScrollIntoViewBehavior/>
-                        <uielements:FilterListViewBehavior FilterKeyword="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" FilterPropertyName="Name" FilteredItems="{Binding FilteredTokenList}"/>
-                    </i:Interaction.Behaviors>
-                    <ListView.ItemTemplate>
-                        <DataTemplate>
-                            <DockPanel Background="Transparent" Height="48">
-                                <Ellipse Width="36" Height="36" Stroke="{DynamicResource Brush.ControlBorder}">
-                                    <Ellipse.Fill>
-                                        <ImageBrush ImageSource="{Binding ImagePath, Converter={StaticResource PathToThumbnailConverter}}" Stretch="UniformToFill"/>
-                                    </Ellipse.Fill>
-                                </Ellipse>
-                                <Grid DockPanel.Dock="Right" Width="104">
-                                    <Border Style="{StaticResource Pill}" ToolTip="{Binding SourceName}" Visibility="{Binding Source, Converter={StaticResource NotNullToVisible}}">
-                                        <TextBlock Text="{Binding Source}"/>
-                                    </Border>
-                                </Grid>
-                                <TextBlock DockPanel.Dock="Right" Text="{Binding Size}" Style="{StaticResource Muted}" Width="80" VerticalAlignment="Center"/>
-                                <TextBlock Text="{Binding Name}" FontWeight="Medium" Margin="12 0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                            </DockPanel>
-                        </DataTemplate>
-                    </ListView.ItemTemplate>
-                </ListView>
-                <ListView ItemsSource="{Binding GroupList}" SelectedItem="{Binding SelectedGroup}" IsTextSearchEnabled="False"
-                          Visibility="{Binding IsSelected, ElementName=GroupsItem, Converter={StaticResource BoolToVisible}}">
-                    <i:Interaction.Behaviors>
-                        <uielements:FilterListViewBehavior FilterKeyword="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" FilterPropertyName="Name" FilteredItems="{Binding FilteredGroupList}"/>
-                    </i:Interaction.Behaviors>
-                    <ListView.ItemTemplate>
-                        <DataTemplate>
-                            <DockPanel Background="Transparent" Height="42">
-                                <TextBlock DockPanel.Dock="Right" Text="{Binding TokenNames.Count, StringFormat={}{0} tokens}" Style="{StaticResource Muted}" VerticalAlignment="Center"/>
-                                <TextBlock Text="{Binding Name}" FontWeight="Medium" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
-                            </DockPanel>
-                        </DataTemplate>
-                    </ListView.ItemTemplate>
-                </ListView>
-            </Grid>
-        </DockPanel>
+        <views:TokenLibraryView x:Name="LibraryView"/>
     </DockPanel>
 </Window>

@@ -39,7 +39,7 @@ public class FilterListViewBehavior : Behavior<ListView>
     public static readonly DependencyProperty FilterKeywordProperty = DependencyProperty.Register(nameof(FilterKeyword), typeof(string), typeof(FilterListViewBehavior), new UIPropertyMetadata(null, OnFilterKeywordPropertyChanged));
     public static readonly DependencyProperty FilterPropertyNameProperty = DependencyProperty.Register(nameof(FilterPropertyName), typeof(string), typeof(FilterListViewBehavior));
     public static readonly DependencyProperty KeepSelectionProperty = DependencyProperty.Register(nameof(KeepSelection), typeof(bool), typeof(FilterListViewBehavior));
-    public static readonly DependencyProperty FilteredItemsProperty = DependencyProperty.Register(nameof(FilteredItems), typeof(List<object>), typeof(FilterListViewBehavior));
+    public static readonly DependencyProperty FilteredItemsProperty = DependencyProperty.Register(nameof(FilteredItems), typeof(List<object>), typeof(FilterListViewBehavior), new UIPropertyMetadata(null, OnFilteredItemsPropertyChanged));
 
     public string FilterKeyword
     {
@@ -110,7 +110,16 @@ public class FilterListViewBehavior : Behavior<ListView>
             }
         }
 
-        // Set filtered items
+        UpdateFilteredItems();
+    }
+
+    private void UpdateFilteredItems()
+    {
+        if (AssociatedObject == null || FilteredItems == null)
+        {
+            return;
+        }
+
         FilteredItems.Clear();
         foreach (var item in AssociatedObject.Items)
         {
@@ -146,6 +155,11 @@ public class FilterListViewBehavior : Behavior<ListView>
         {
             filterListViewBehavior.ApplyFilter();
         }
+    }
+
+    private static void OnFilteredItemsPropertyChanged(DependencyObject dependencyObject, DependencyPropertyChangedEventArgs eventArgs)
+    {
+        ((FilterListViewBehavior)dependencyObject).UpdateFilteredItems();
     }
 
     private class FilterPropertyComparer : IComparer
@@ -185,23 +199,6 @@ public class FilterListViewBehavior : Behavior<ListView>
             // 2. First name equals keyword
             // 3. First name contains keyword
             // 4. Alphabetical
-
-            // Input:
-            //
-            // A zombie human
-            // LaZombiefied human
-            // The zombie human
-            // Zombie
-            // Zombie human
-
-            // Output (keyword = "Zombie"):
-            //
-            // Zombie
-            // Zombie human
-            // LaZombiefied human
-            // A zombie human
-            // The zombie human
-
 
             // Rule 1: Full name equals keyword
             if (xValue == _filterKeyword && yValue == _filterKeyword)

@@ -105,6 +105,10 @@ public static class ImportExport
         {
             IO.File.Copy(markdownStatblock.MarkdownPath, statblockFilePath);
         }
+        else if (token.Statblock is FiveEToolsStatblock fiveEToolsStatblock)
+        {
+            IO.File.Copy(fiveEToolsStatblock.JsonPath, Path.Combine(tempDirectory.Path, "Statblock.json"));
+        }
 
         var pathWithExtension = Path.ChangeExtension(path, ".token");
         if (IO.File.Exists(pathWithExtension))
@@ -201,6 +205,12 @@ public static class ImportExport
                     var statblockMarkdownPath = Path.Combine(Constants.CustomTokensPath, $"{token.Name}.md");
                     IO.File.Copy(statblockFilePath, statblockMarkdownPath);
                     markdownStatblock.MarkdownPath = statblockMarkdownPath;
+                }
+                else if (token.Statblock is FiveEToolsStatblock fiveEToolsStatblock)
+                {
+                    string statblockJsonPath = Path.Combine(Constants.CustomTokensPath, $"{token.Name}.json");
+                    IO.File.Copy(Path.Combine(tempDirectory.Path, "Statblock.json"), statblockJsonPath);
+                    fiveEToolsStatblock.JsonPath = statblockJsonPath;
                 }
 
                 settings.CustomTokens.Add(token.Clone<Token>());
