@@ -11,7 +11,7 @@ namespace DigitalBattleMap.Utilities;
 
 public class ApplicationUpdater
 {
-    public static readonly string ApplicationVersion = "26.12.21";
+    public static readonly string ApplicationVersion = "26.12.31";
 
     private static readonly string _user = "MrBama";
     private static readonly string _repository = "DigitalBattleMap";
@@ -74,22 +74,19 @@ public class ApplicationUpdater
 
     private bool ConfirmUpdate(GithubReleaseInfo releaseInfo)
     {
-        var confirmed = false;
-
-        var confirmationWindowViewModel = new ConfirmationWindowViewModel
+        var applicationUpdateAvailableWindowViewModel = new ApplicationUpdateAvailableWindowViewModel(releaseInfo.body)
         {
             Content = $"There is a new version available, do you want to update?" +
             $"\n\n{ApplicationVersion} -> {releaseInfo.tag_name.Split("_v")[1]}" +
-            $"\n<a href=\"{releaseInfo.html_url}\">Release notes</a>",
-            LeftButtonAction = () => { confirmed = true; }
+            $"\n<a href=\"{releaseInfo.html_url}\">GitHub</a>"
         };
 
         Application.Current.Dispatcher.Invoke(() =>
         {
-            _windowService.ShowWindowDialog<ConfirmationWindow>(confirmationWindowViewModel);
+            _windowService.ShowWindowDialog<ApplicationUpdateAvailableWindow>(applicationUpdateAvailableWindowViewModel);
         });
 
-        return confirmed;
+        return applicationUpdateAvailableWindowViewModel.Confirmed;
     }
 
     private void DownloadAndInstallUpdate(GithubReleaseInfo releaseInfo)

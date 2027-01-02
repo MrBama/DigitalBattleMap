@@ -1,22 +1,44 @@
-﻿<nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-    <div class="container">
-        <a class="navbar-brand" asp-controller="Home" asp-action="Index">Digital Battle Map</a>
-        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                aria-expanded="false" aria-label="Toggle navigation">
-            <span class="navbar-toggler-icon"></span>
-        </button>
-        <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-            <ul class="navbar-nav flex-grow-1">
-                <li class="nav-item">
-                    <a class="nav-link text-dark" asp-controller="Home" asp-action="Index">Home</a>
+﻿@{
+    var current = ViewContext.RouteData.Values["controller"]?.ToString() ?? "Home";
+    string Active(string controller) => string.Equals(current, controller, StringComparison.OrdinalIgnoreCase) ? "is-active" : "";
+}
+<header class="app-header">
+    <div class="app-header-inner">
+        <a class="brand" asp-controller="Home" asp-action="Index" aria-label="Digital Battle Map">
+            <span class="brand-mark" aria-hidden="true">
+                <svg viewBox="0 0 18 18" fill="none">
+                    <rect x="1" y="1" width="4.5" height="4.5" rx="1.2" fill="#fff" fill-opacity=".45"/>
+                    <rect x="6.75" y="1" width="4.5" height="4.5" rx="1.2" fill="#fff" fill-opacity=".45"/>
+                    <rect x="12.5" y="1" width="4.5" height="4.5" rx="1.2" fill="#fff" fill-opacity=".45"/>
+                    <rect x="1" y="6.75" width="4.5" height="4.5" rx="1.2" fill="#fff" fill-opacity=".45"/>
+                    <rect x="6.75" y="6.75" width="4.5" height="4.5" rx="1.2" fill="#fff"/>
+                    <rect x="12.5" y="6.75" width="4.5" height="4.5" rx="1.2" fill="#fff" fill-opacity=".45"/>
+                    <rect x="1" y="12.5" width="4.5" height="4.5" rx="1.2" fill="#fff" fill-opacity=".45"/>
+                    <rect x="6.75" y="12.5" width="4.5" height="4.5" rx="1.2" fill="#fff" fill-opacity=".45"/>
+                    <rect x="12.5" y="12.5" width="4.5" height="4.5" rx="1.2" fill="#fff" fill-opacity=".45"/>
+                </svg>
+            </span>
+            <span class="brand-name">Battle Map</span>
+        </a>
+
+        <nav aria-label="Main">
+            <ul class="nav-tabs">
+                <li>
+                    <a class="nav-tab @Active("Home")" asp-controller="Home" asp-action="Index">
+                        <i class="fa fa-arrows" aria-hidden="true"></i><span>Controls</span>
+                    </a>
                 </li>
-                <li class="nav-item">
-                    <a class="nav-link text-dark" asp-controller="Map" asp-action="Index">Map</a>
+                <li>
+                    <a class="nav-tab @Active("Map")" asp-controller="Map" asp-action="Index">
+                        <i class="fa fa-map-o" aria-hidden="true"></i><span>Map</span>
+                    </a>
                 </li>
-                <li class="nav-item">
-                    <a class="nav-link text-dark" asp-controller="Settings" asp-action="Index">Settings</a>
+                <li>
+                    <a class="nav-tab @Active("Settings")" asp-controller="Settings" asp-action="Index">
+                        <i class="fa fa-sliders" aria-hidden="true"></i><span>Settings</span>
+                    </a>
                 </li>
             </ul>
-        </div>
+        </nav>
     </div>
-</nav>
+</header>

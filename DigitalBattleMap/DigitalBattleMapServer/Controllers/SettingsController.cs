@@ -31,6 +31,8 @@ public class SettingsController : Controller
     public IActionResult Save(SettingsViewModel viewModel)
     {
         Settings settings = _mapper.Map<Settings>(viewModel);
+        settings.Theme = Appearance.NormalizeTheme(settings.Theme);
+        settings.Accent = Appearance.NormalizeAccent(settings.Accent);
         _settingsState.Set(settings);
 
         return RedirectToAction(nameof(Index));

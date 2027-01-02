@@ -80,13 +80,13 @@ connection.on("SetConditions", (character, conditions) => {
 
     if (character.localeCompare(selectedCharacter, undefined, { sensitivity: 'accent' }) === 0) {
         conditionButtons.forEach(button => {
-            document.getElementById(button).style.backgroundColor = '';
+            document.getElementById(button).classList.remove('is-active');
         });
 
         const appliedConditions = [];
         conditions.forEach(condition => {
             if (condition != heightCondition) {
-                document.getElementById(conditionButtons[condition]).style.backgroundColor = '#303538';
+                document.getElementById(conditionButtons[condition]).classList.add('is-active');
                 appliedConditions.push(conditionButtons[condition]);
             }
         });
@@ -137,7 +137,7 @@ $(".btn-direction").click(function() {
     $("#tokens").change(function () {
         const character = $(this).val();
         conditionButtons.forEach(button => {
-            document.getElementById(button).style.backgroundColor = '';
+            document.getElementById(button).classList.remove('is-active');
         });
 
         $.ajax({ url: "Navigation/GetConditions", type: "POST", data: { 'character': character } });
@@ -145,10 +145,14 @@ $(".btn-direction").click(function() {
 
     $(".btn-collapsible-conditions").click(() => {
         $('.collapsible-conditions-content').toggle();
+        $(".btn-collapsible-conditions").toggleClass('is-open', $('.collapsible-conditions-content').is(':visible'));
+        $("#navigationMain").toggleClass('conditions-open', $('.collapsible-conditions-content').is(':visible'));
     });
 
     $(".btn-orientation").click(() => {
         $('.collapsible-conditions-content').hide();
+        $(".btn-collapsible-conditions").removeClass('is-open');
+        $("#navigationMain").removeClass('conditions-open');
         document.getElementById("btnOrientation").className = "fa fa-2x " + updateOrientation();
         $.ajax({ url: "Navigation/ChangeOrientation", type: "POST" });
     });
@@ -182,7 +186,13 @@ async function start() {
             });
         } else {
             $("#navigationMain").empty();
-            $("#navigationMain").append("<p><b>No settings found!</b></p><p>Please go to settings and enter your name.</p>");
+            $("#navigationMain").append(
+                '<div class="empty-state">' +
+                    '<span class="empty-state-icon"><i class="fa fa-user-o" aria-hidden="true"></i></span>' +
+                    '<p class="empty-state-title">Who\'s playing?</p>' +
+                    '<p class="empty-state-text">Add your name in settings so we can find your characters.</p>' +
+                    '<a class="btn btn-primary" href="/Settings">Open settings</a>' +
+                '</div>');
         }
     } catch (error) {
         console.error(error);

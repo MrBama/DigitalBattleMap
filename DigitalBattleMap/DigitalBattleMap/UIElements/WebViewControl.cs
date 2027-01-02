@@ -22,12 +22,24 @@ public class WebViewControl : WebView2
                     AreBrowserExtensionsEnabled = true
                 };
 
+                _isInitialized = true;
+
                 var env = await CoreWebView2Environment.CreateAsync("", null, options);
                 await EnsureCoreWebView2Async(env);
                 await UpdateStatblockFilter();
 
-                _isInitialized = true;
-                ShowPage();
+                if(Page != null)
+                {
+                    if (Page.Type == WebViewPageType.Uri)
+                    {
+                        Source = Page.Uri;
+                    }
+                    else if (Page.Type == WebViewPageType.Html)
+                    {
+                        CoreWebView2.Profile.PreferredColorScheme = CoreWebView2PreferredColorScheme.Light;
+                        NavigateToString(Page.Html);
+                    }
+                }
             }
         };
     }
