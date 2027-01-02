@@ -27,7 +27,7 @@
     "btnUnconscious"
 ]
 
-const heightCondition = 25;
+const heightCondition = 26;
 let isInitialized = false;
 
 const connection = new signalR.HubConnectionBuilder()
