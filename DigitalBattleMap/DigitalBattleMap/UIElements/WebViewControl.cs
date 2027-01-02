@@ -9,37 +9,28 @@ namespace DigitalBattleMap.UIElements;
 public class WebViewControl : WebView2
 {
     private bool _isInitialized = false;
+    private bool _isInitializing = false;
     private string? _statblockFilterId;
 
     public WebViewControl()
     {
         Loaded += async (sender, e) =>
         {
-            if (!_isInitialized)
+            if (!_isInitialized && !_isInitializing)
             {
-                var options = new CoreWebView2EnvironmentOptions
+                _isInitializing = true;
+
+                CoreWebView2EnvironmentOptions options = new CoreWebView2EnvironmentOptions
                 {
                     AreBrowserExtensionsEnabled = true
                 };
 
-                _isInitialized = true;
-
-                var env = await CoreWebView2Environment.CreateAsync("", null, options);
+                CoreWebView2Environment env = await CoreWebView2Environment.CreateAsync("", null, options);
                 await EnsureCoreWebView2Async(env);
                 await UpdateStatblockFilter();
 
-                if(Page != null)
-                {
-                    if (Page.Type == WebViewPageType.Uri)
-                    {
-                        Source = Page.Uri;
-                    }
-                    else if (Page.Type == WebViewPageType.Html)
-                    {
-                        CoreWebView2.Profile.PreferredColorScheme = CoreWebView2PreferredColorScheme.Light;
-                        NavigateToString(Page.Html);
-                    }
-                }
+                _isInitialized = true;
+                ShowPage();
             }
         };
     }
