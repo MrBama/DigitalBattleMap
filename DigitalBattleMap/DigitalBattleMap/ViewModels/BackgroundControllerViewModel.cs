@@ -71,6 +71,7 @@ public class BackgroundControllerViewModel : ControllerViewModelBase
         BackgroundZoomInCommand = new RelayCommand(p => ZoomIn(BackgroundZoomPercentage));
         BackgroundZoomOutCommand = new RelayCommand(p => ZoomOut(BackgroundZoomPercentage));
         FitBackgroundToGridCommand = new RelayCommand(p => FitToGrid());
+        AutodetectGridCommand = new RelayCommand(p => AutodetectGrid());
         GridSizeEnterCommand = new RelayCommand(p => GridSizeChanged());
         BackgroundColorChangedCommand = new RelayCommand(p => BackgroundColorChanged());
         RotateLeftCommand = new RelayCommand(p => RotateLeft());
@@ -112,6 +113,7 @@ public class BackgroundControllerViewModel : ControllerViewModelBase
     public ICommand BackgroundZoomInCommand { get; set; }
     public ICommand BackgroundZoomOutCommand { get; set; }
     public ICommand FitBackgroundToGridCommand { get; set; }
+    public ICommand AutodetectGridCommand { get; set; }
     public ICommand GridSizeEnterCommand { get; set; }
     public ICommand BackgroundColorChangedCommand { get; set; }
     public ICommand RotateLeftCommand { get; set; }
@@ -425,6 +427,77 @@ public class BackgroundControllerViewModel : ControllerViewModelBase
         _area.Y -= (int)Math.Round(gridOffset.Y.Map(0, _mapSize.Height, 0, _area.Height));
 
         CreateBackground();
+    }
+
+    private void AutodetectGrid()
+    {
+        if (_fullBackgroundBitmap == null)
+        {
+            return;
+        }
+
+        if (GridSize < Constants.MinGridSize || GridSize > Constants.MaxGridSize)
+        {
+            System.Windows.MessageBox.Show("Enter a valid grid size before detecting the background grid.", "Grid detection");
+            return;
+        }
+
+        RectangleF? result;
+        try
+        {
+            result = GridDetection.DetectGrid(_fullBackgroundBitmap);
+        }
+        catch (Exception exception)
+        {
+            exception.Log();
+            System.Windows.MessageBox.Show($"Grid detection failed: {exception.Message} See exception log for details.", "Grid detection");
+            return;
+        }
+
+        if (result == null)
+        {
+            System.Windows.MessageBox.Show("No grid detected. The background was not changed.", "Grid detection");
+            return;
+        }
+
+        if (!FitToDetectedGrid(result.Value))
+        {
+            System.Windows.MessageBox.Show("Cannot fit the detected grid at the current grid size and feet per cell.", "Grid detection");
+            return;
+        }
+
+        GridCellsWidth = Math.Max(1, (int)Math.Round((double)_fullBackgroundBitmap.Width / result.Value.Width));
+        GridCellsHeight = Math.Max(1, (int)Math.Round((double)_fullBackgroundBitmap.Height / result.Value.Width));
+    }
+
+    private bool FitToDetectedGrid(RectangleF result)
+    {
+        var gridCellsPerBackgroundGridCell = Math.Max(Math.Round((double)FeetPerGridCell / Constants.FeetPerGridCell), 1);
+        var targetGridSize = GridSize * gridCellsPerBackgroundGridCell;
+        var scale = targetGridSize / result.Width;
+        var width = Math.Round(_mapSize.Width / scale);
+        var height = Math.Round(_mapSize.Height / scale);
+        if (width < 1 || height < 1 || width > int.MaxValue || height > int.MaxValue)
+        {
+            return false;
+        }
+
+        var newAreaWidth = (int)width;
+        var newAreaHeight = (int)height;
+        var centeredX = _area.X + (int)Math.Round((_area.Width - newAreaWidth) / 2d);
+        var centeredY = _area.Y + (int)Math.Round((_area.Height - newAreaHeight) / 2d);
+        var mapGridOffset = Mathematics.CalculateGridOffset(GridSize);
+        var phaseX = result.Left - (mapGridOffset.X / scale);
+        var phaseY = result.Top - (mapGridOffset.Y / scale);
+
+        _area = new Rectangle(
+            (int)Math.Round(phaseX + (Math.Round((centeredX - phaseX) / result.Width) * result.Width)),
+            (int)Math.Round(phaseY + (Math.Round((centeredY - phaseY) / result.Width) * result.Width)),
+            newAreaWidth,
+            newAreaHeight);
+
+        CreateBackground();
+        return true;
     }
 
     private void NotifyGridSizeChanged(int newGridSize)
