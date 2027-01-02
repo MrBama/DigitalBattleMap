@@ -12,6 +12,7 @@
     <uielements:EqualsConverter x:Key="EqualsConverter"/>
     <uielements:EqualsToVisibilityConverter x:Key="EqualsToVisible"/>
     <uielements:BoolToInvertedBoolConverter x:Key="InvertBool"/>
+    <uielements:EnumToDescriptionConverter x:Key="EnumToDescription"/>
 
     <!--Windows-->
     <Style x:Key="AppWindow" TargetType="Window">
@@ -110,6 +111,10 @@
         <Setter Property="Foreground" Value="{DynamicResource Brush.TextSecondary}"/>
         <Setter Property="VerticalAlignment" Value="Center"/>
         <Setter Property="FontSize" Value="13"/>
+    </Style>
+    <!--A label above its field-->
+    <Style x:Key="FieldHeader" TargetType="TextBlock" BasedOn="{StaticResource FieldLabel}">
+        <Setter Property="Margin" Value="0 0 0 6"/>
     </Style>
 
     <!--Icons follow the foreground of the control they are in-->

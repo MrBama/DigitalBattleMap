@@ -1,4 +1,9 @@
-﻿namespace DigitalBattleMap.DataClasses;
+﻿using System.ComponentModel;
+using System.Text.Json.Serialization;
+using DigitalBattleMap.DataClasses.FiveETools;
+using DigitalBattleMap.Utilities;
+
+namespace DigitalBattleMap.DataClasses;
 
 public static class TabIndex
 {
@@ -197,4 +202,94 @@ public enum TokenHealthChange
 {
     Absolute,
     Relative
+}
+
+public enum Ability
+{
+    Strength,
+    Dexterity,
+    Constitution,
+    Intelligence,
+    Wisdom,
+    Charisma
+}
+
+[JsonConverter(typeof(EnumDescriptionJsonConverter<CreatureType>))]
+public enum CreatureType
+{
+    Aberration,
+    Beast,
+    Celestial,
+    Construct,
+    Dragon,
+    Elemental,
+    Fey,
+    Fiend,
+    Giant,
+    Humanoid,
+    Monstrosity,
+    Ooze,
+    Plant,
+    Undead
+}
+
+[JsonConverter(typeof(EnumDescriptionJsonConverter<Alignment>))]
+public enum Alignment
+{
+    [Description("Lawful Good")]
+    LawfulGood,
+    [Description("Neutral Good")]
+    NeutralGood,
+    [Description("Chaotic Good")]
+    ChaoticGood,
+    [Description("Lawful Neutral")]
+    LawfulNeutral,
+    Neutral,
+    [Description("Chaotic Neutral")]
+    ChaoticNeutral,
+    [Description("Lawful Evil")]
+    LawfulEvil,
+    [Description("Neutral Evil")]
+    NeutralEvil,
+    [Description("Chaotic Evil")]
+    ChaoticEvil,
+    Unaligned
+}
+
+[JsonConverter(typeof(LowerCaseEnumJsonConverter<DamageType>))]
+public enum DamageType
+{
+    Acid,
+    Bludgeoning,
+    Cold,
+    Fire,
+    Force,
+    Lightning,
+    Necrotic,
+    Piercing,
+    Poison,
+    Psychic,
+    Radiant,
+    Slashing,
+    Thunder
+}
+
+[JsonConverter(typeof(LowerCaseEnumJsonConverter<Conditions>))]
+public enum Conditions
+{
+    Blinded,
+    Charmed,
+    Deafened,
+    Exhaustion,
+    Frightened,
+    Grappled,
+    Incapacitated,
+    Invisible,
+    Paralyzed,
+    Petrified,
+    Poisoned,
+    Prone,
+    Restrained,
+    Stunned,
+    Unconscious
 }

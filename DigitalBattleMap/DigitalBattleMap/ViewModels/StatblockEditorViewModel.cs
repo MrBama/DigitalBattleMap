@@ -1,5 +1,6 @@
 using DigitalBattleMap.DataClasses;
 using DigitalBattleMap.Utilities;
+using DigitalBattleMap.ViewModels.FiveETools;
 
 namespace DigitalBattleMap.ViewModels;
 

@@ -2,10 +2,12 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Drawing;
 using System.Drawing.Imaging;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -170,5 +172,25 @@ public static class Extensions
         {
             collection.Remove(item);
         }
+    }
+
+    public static string Abbreviation(this Ability ability)
+    {
+        return ability switch
+        {
+            Ability.Strength => "str",
+            Ability.Dexterity => "dex",
+            Ability.Constitution => "con",
+            Ability.Intelligence => "int",
+            Ability.Wisdom => "wis",
+            Ability.Charisma => "cha",
+            _ => string.Empty
+        };
+    }
+
+    // The text of the Description attribute, or the name of the value when it has none
+    public static string GetDescription(this Enum value)
+    {
+        return value.GetType().GetField(value.ToString())?.GetCustomAttribute<DescriptionAttribute>()?.Description ?? value.ToString();
     }
 }

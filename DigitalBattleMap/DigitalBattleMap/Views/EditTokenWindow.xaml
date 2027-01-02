@@ -9,7 +9,7 @@
         xmlns:views="clr-namespace:DigitalBattleMap.Views"
         mc:Ignorable="d"
         d:DataContext="{d:DesignInstance viewmodels:EditTokenWindowViewModel}"
-        Title="{Binding Token.Name, StringFormat=Edit {0}}" Width="1200" Height="760" MinWidth="620" MinHeight="420"
+        Title="{Binding Token.Name, StringFormat=Edit {0}}" Width="1200" Height="760" MinWidth="1000" MinHeight="420"
         Style="{StaticResource DialogWindow}"
         WindowStartupLocation="CenterScreen">
     <DockPanel>
@@ -66,10 +66,10 @@
                             </DataTemplate>
                         </ContentControl.ContentTemplate>
                     </ContentControl>
-                    <!--The DataContext is set on the view in the grid, so the Visibility can use the statblock editor-->
-                    <Grid Grid.Row="1" Visibility="{Binding SelectedType, Converter={StaticResource EqualsToVisible}, ConverterParameter={x:Static dataclasses:StatblockType.FiveETools}}">
+                    <!--The DataContext is set on the view in the scroll viewer, so the Visibility can use the statblock editor-->
+                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Focusable="False" Visibility="{Binding SelectedType, Converter={StaticResource EqualsToVisible}, ConverterParameter={x:Static dataclasses:StatblockType.FiveETools}}">
                         <views:FiveEToolsStatblockView DataContext="{Binding FiveETools}"/>
-                    </Grid>
+                    </ScrollViewer>
                 </Grid>
             </DockPanel>
         </Grid>

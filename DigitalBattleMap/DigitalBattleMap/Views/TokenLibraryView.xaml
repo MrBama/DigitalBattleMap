@@ -39,7 +39,7 @@
                     </Ellipse>
                     <TextBlock Text="{Binding CurrentToken.Name}" Style="{StaticResource GroupTitle}" TextAlignment="Center" TextWrapping="Wrap" Margin="0 12 0 18"/>
                     <StackPanel Visibility="{Binding IsLibrary, Converter={StaticResource InvertedBoolToVisibilityConverter}, ConverterParameter={x:Static Visibility.Collapsed}}">
-                        <TextBlock Text="Size" Style="{StaticResource FieldLabel}" Margin="0 0 0 6"/>
+                        <TextBlock Text="Size" Style="{StaticResource FieldHeader}"/>
                         <ComboBox SelectedItem="{Binding SelectedTokenSize}">
                             <dataclasses:TokenSize>Tiny</dataclasses:TokenSize>
                             <dataclasses:TokenSize>Small</dataclasses:TokenSize>

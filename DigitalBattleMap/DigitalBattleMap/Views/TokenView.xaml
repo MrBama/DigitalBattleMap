@@ -207,7 +207,7 @@
                     <StackPanel Margin="14 0 8 12">
                         <StackPanel DataContext="{Binding SelectedToken.Health}" Margin="0 0 0 16"
                                     Visibility="{Binding RelativeSource={RelativeSource FindAncestor, AncestorType={x:Type UserControl}}, Path=DataContext.HideDungeonMasterFeatures, Converter={StaticResource InvertedBoolToVisibilityConverter}, ConverterParameter={x:Static Visibility.Collapsed}}">
-                            <TextBlock Text="Hit points" Style="{StaticResource FieldLabel}" Margin="0 0 0 6"/>
+                            <TextBlock Text="Hit points" Style="{StaticResource FieldHeader}"/>
                             <StackPanel Orientation="Horizontal">
                                 <TextBox Width="64" HorizontalContentAlignment="Center" FontWeight="SemiBold" Text="{Binding EditorHp, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Current HP" ToolTip="Type a value, or +5 / -5 to heal or damage. Enter applies, Esc cancels">
                                     <i:Interaction.Behaviors>

@@ -6,21 +6,116 @@
              xmlns:dataclasses="clr-namespace:DigitalBattleMap.DataClasses"
              xmlns:viewmodels="clr-namespace:DigitalBattleMap.ViewModels"
              xmlns:sys="clr-namespace:System;assembly=mscorlib"
+             xmlns:bestiary="clr-namespace:DigitalBattleMap.DataClasses.FiveETools"
+             xmlns:fiveETools="clr-namespace:DigitalBattleMap.ViewModels.FiveETools"
              mc:Ignorable="d"
-             d:DataContext="{d:DesignInstance viewmodels:FiveEToolsEditorViewModel}">
+             d:DesignHeight="1080" d:DesignWidth="1200"
+             d:DataContext="{d:DesignInstance fiveETools:FiveEToolsEditorViewModel}">
+    <UserControl.Resources>
+        <Style x:Key="Field" TargetType="StackPanel">
+            <Setter Property="Margin" Value="7 10"/>
+        </Style>
+        <Style x:Key="AbilityCard" TargetType="Border">
+            <Setter Property="BorderBrush" Value="{DynamicResource Brush.ControlBorder}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="Padding" Value="8 12"/>
+            <Setter Property="Margin" Value="5 0"/>
+        </Style>
+        <Style x:Key="AbilityName" TargetType="TextBlock">
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+        </Style>
+        <Style x:Key="ScoreButton" TargetType="RepeatButton" BasedOn="{StaticResource ButtonBase}">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Width" Value="28"/>
+            <Setter Property="Focusable" Value="False"/>
+        </Style>
+        <!--A text box with a minus and a plus button in it. The Tag is the AbilityViewModel-->
+        <Style x:Key="AbilityScore" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+            <Setter Property="Height" Value="36"/>
+            <Setter Property="Margin" Value="0 8"/>
+            <Setter Property="FontSize" Value="17"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="HorizontalContentAlignment" Value="Center"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <Border x:Name="Border" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="8">
+                            <DockPanel>
+                                <RepeatButton DockPanel.Dock="Left" Style="{StaticResource ScoreButton}" Foreground="{DynamicResource Brush.Danger}" AutomationProperties.Name="Decrease"
+                                              Command="{Binding Tag.DecreaseCommand, RelativeSource={RelativeSource TemplatedParent}}">
+                                    <Path Style="{StaticResource IconSmall}" Data="{StaticResource Icon.ZoomOut}"/>
+                                </RepeatButton>
+                                <RepeatButton DockPanel.Dock="Right" Style="{StaticResource ScoreButton}" Foreground="{DynamicResource Brush.Success}" AutomationProperties.Name="Increase"
+                                              Command="{Binding Tag.IncreaseCommand, RelativeSource={RelativeSource TemplatedParent}}">
+                                    <Path Style="{StaticResource IconSmall}" Data="{StaticResource Icon.ZoomIn}"/>
+                                </RepeatButton>
+                                <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center" Focusable="False"/>
+                            </DockPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Border" Property="BorderBrush" Value="{DynamicResource Brush.StrongBorder}"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Border" Property="BorderBrush" Value="{DynamicResource Brush.Focus}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="AbilityModifier" TargetType="Label" BasedOn="{StaticResource {x:Type Label}}">
+            <Setter Property="ContentStringFormat" Value="{}{0:+0;-0;+0}"/>
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Text}"/>
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+        </Style>
+        <Style x:Key="SaveButton" TargetType="ToggleButton" BasedOn="{StaticResource Chip}">
+            <Setter Property="ContentStringFormat" Value="Save {0:+0;-0;+0}"/>
+            <Setter Property="Margin" Value="0 8 0 0"/>
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+            <Setter Property="ToolTip" Value="Proficient in this saving throw"/>
+        </Style>
+        <Style x:Key="ChipButton" TargetType="ToggleButton" BasedOn="{StaticResource Chip}">
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="MinHeight" Value="34"/>
+            <Setter Property="Margin" Value="0 0 7 7"/>
+        </Style>
+        <!--A wrapping row of chips, for a list of ChipViewModel-->
+        <Style x:Key="ChipList" TargetType="ItemsControl">
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="Margin" Value="0 10 -7 -7"/>
+            <Setter Property="ItemsPanel">
+                <Setter.Value>
+                    <ItemsPanelTemplate>
+                        <WrapPanel/>
+                    </ItemsPanelTemplate>
+                </Setter.Value>
+            </Setter>
+            <Setter Property="ItemTemplate">
+                <Setter.Value>
+                    <DataTemplate>
+                        <ToggleButton Content="{Binding Text}" IsChecked="{Binding IsActive, Mode=OneWay}" Command="{Binding CylceCommand}" Style="{StaticResource ChipButton}"/>
+                    </DataTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
     <StackPanel>
-        <TextBlock Text="Name" Style="{StaticResource FieldLabel}" Margin="0 0 0 6"/>
+        <!-- General -->
+        <TextBlock Text="General" Style="{StaticResource Heading}" Margin="0 0 0 20"/>
+        <TextBlock Text="Name" Style="{StaticResource FieldHeader}"/>
         <TextBox Height="36" VerticalContentAlignment="Center" AutomationProperties.Name="Name" Text="{Binding Values.Name, UpdateSourceTrigger=PropertyChanged}"/>
-        <TextBlock Text="{Binding Values.NameError}" Foreground="{DynamicResource Brush.DangerText}" TextWrapping="Wrap" Margin="0 6 0 0"
-                   Visibility="{Binding Values.NameError, Converter={StaticResource NotNullToVisible}}"/>
-        <Grid Margin="0 20 0 0">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="14"/>
-                <ColumnDefinition Width="*"/>
-            </Grid.ColumnDefinitions>
-            <StackPanel>
-                <TextBlock Text="Size" Style="{StaticResource FieldLabel}" Margin="0 0 0 6"/>
+        <TextBlock Text="{Binding Values.NameError}" Foreground="{DynamicResource Brush.DangerText}" TextWrapping="Wrap" Visibility="{Binding Values.NameError, Converter={StaticResource NotNullToVisible}}"/>
+        <UniformGrid Columns="2" Margin="-7 10 -7 -10">
+            <StackPanel Style="{StaticResource Field}">
+                <TextBlock Text="Size" Style="{StaticResource FieldHeader}"/>
                 <ComboBox Height="36" VerticalContentAlignment="Center" AutomationProperties.Name="Size" SelectedItem="{Binding Values.Size}">
                     <dataclasses:TokenSize>Tiny</dataclasses:TokenSize>
                     <dataclasses:TokenSize>Small</dataclasses:TokenSize>
@@ -30,11 +125,204 @@
                     <dataclasses:TokenSize>Gargantuan</dataclasses:TokenSize>
                 </ComboBox>
             </StackPanel>
-            <StackPanel Grid.Column="2">
-                <TextBlock Text="Hit points" Style="{StaticResource FieldLabel}" Margin="0 0 0 6"/>
+            <StackPanel Style="{StaticResource Field}">
+                <TextBlock Text="Type" Style="{StaticResource FieldHeader}"/>
+                <ComboBox Height="36" VerticalContentAlignment="Center" AutomationProperties.Name="Type" ItemsSource="{Binding CreatureTypes}" SelectedItem="{Binding Bestiary.Type}"/>
+            </StackPanel>
+            <StackPanel Style="{StaticResource Field}">
+                <TextBlock Text="Subtype" Style="{StaticResource FieldHeader}"/>
+                <TextBox Height="36" VerticalContentAlignment="Center" AutomationProperties.Name="Subtype" Text="{Binding Bestiary.SubType, UpdateSourceTrigger=PropertyChanged, TargetNullValue={x:Static sys:String.Empty}}"/>
+            </StackPanel>
+            <StackPanel Style="{StaticResource Field}">
+                <TextBlock Text="Alignment" Style="{StaticResource FieldHeader}"/>
+                <ComboBox Height="36" VerticalContentAlignment="Center" AutomationProperties.Name="Alignment" ItemsSource="{Binding Alignments}" SelectedItem="{Binding Bestiary.Alignment}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding Converter={StaticResource EnumToDescription}}"/>
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+            </StackPanel>
+            <StackPanel Style="{StaticResource Field}">
+                <TextBlock Text="Challenge Rating" Style="{StaticResource FieldHeader}"/>
+                <ComboBox Height="36" AutomationProperties.Name="Challenge rating" ItemsSource="{x:Static bestiary:ChallengeRating.All}" DisplayMemberPath="Name" SelectedValuePath="Name" SelectedValue="{Binding Bestiary.ChallengeRating}"/>
+            </StackPanel>
+            <StackPanel Style="{StaticResource Field}">
+                <TextBlock Text="Proficiency" Style="{StaticResource FieldHeader}"/>
+                <Border Height="36">
+                    <TextBlock Text="{Binding Proficiency, StringFormat={}{0:+0;-0;+0}}" VerticalAlignment="Center"/>
+                </Border>
+            </StackPanel>
+        </UniformGrid>
+        
+        <!-- General Speed -->
+        <TextBlock Text="Speed" Style="{StaticResource GroupTitle}" Margin="0 20 0 0"/>
+        <UniformGrid Rows="1" Margin="-7 10 -7 -10">
+            <StackPanel Style="{StaticResource Field}">
+                <TextBlock Text="Walk" Style="{StaticResource FieldHeader}"/>
+                <TextBox Height="36" VerticalContentAlignment="Center" AutomationProperties.Name="Walk speed" Text="{Binding Bestiary.Speed.Walk, UpdateSourceTrigger=PropertyChanged}"/>
+            </StackPanel>
+            <StackPanel Style="{StaticResource Field}">
+                <TextBlock Text="Climb" Style="{StaticResource FieldHeader}"/>
+                <TextBox Height="36" VerticalContentAlignment="Center" AutomationProperties.Name="Climb speed" Text="{Binding Bestiary.Speed.Climb, UpdateSourceTrigger=PropertyChanged}"/>
+            </StackPanel>
+            <StackPanel Style="{StaticResource Field}">
+                <TextBlock Text="Fly" Style="{StaticResource FieldHeader}"/>
+                <TextBox Height="36" VerticalContentAlignment="Center" AutomationProperties.Name="Fly speed" Text="{Binding Bestiary.Speed.Fly, UpdateSourceTrigger=PropertyChanged}"/>
+            </StackPanel>
+            <StackPanel Style="{StaticResource Field}">
+                <TextBlock Text="Swim" Style="{StaticResource FieldHeader}"/>
+                <TextBox Height="36" VerticalContentAlignment="Center" AutomationProperties.Name="Swim speed" Text="{Binding Bestiary.Speed.Swim, UpdateSourceTrigger=PropertyChanged}"/>
+            </StackPanel>
+            <StackPanel Style="{StaticResource Field}">
+                <TextBlock Text="Burrow" Style="{StaticResource FieldHeader}"/>
+                <TextBox Height="36" VerticalContentAlignment="Center" AutomationProperties.Name="Burrow speed" Text="{Binding Bestiary.Speed.Burrow, UpdateSourceTrigger=PropertyChanged}"/>
+            </StackPanel>
+        </UniformGrid>
+        
+        <!-- General - Senses -->
+        <TextBlock Text="Sensess" Style="{StaticResource GroupTitle}" Margin="0 20 0 0"/>
+        <TextBlock Text="Speed" Style="{StaticResource GroupTitle}" Margin="0 20 0 0"/>
+        <UniformGrid Rows="1" Margin="-7 10 -7 -10">
+            <StackPanel Style="{StaticResource Field}">
+                <TextBlock Text="Darkvision" Style="{StaticResource FieldHeader}"/>
+                <TextBox Height="36" VerticalContentAlignment="Center" AutomationProperties.Name="Darkvision" Text="{Binding Bestiary.Senses.Darkvision, UpdateSourceTrigger=PropertyChanged}"/>
+            </StackPanel>
+            <StackPanel Style="{StaticResource Field}">
+                <TextBlock Text="Blindsight" Style="{StaticResource FieldHeader}"/>
+                <TextBox Height="36" VerticalContentAlignment="Center" AutomationProperties.Name="Blindsight" Text="{Binding Bestiary.Senses.Blindsight, UpdateSourceTrigger=PropertyChanged}"/>
+            </StackPanel>
+            <StackPanel Style="{StaticResource Field}">
+                <TextBlock Text="Tremorsense" Style="{StaticResource FieldHeader}"/>
+                <TextBox Height="36" VerticalContentAlignment="Center" AutomationProperties.Name="Tremorsense" Text="{Binding Bestiary.Senses.Tremorsense, UpdateSourceTrigger=PropertyChanged}"/>
+            </StackPanel>
+            <StackPanel Style="{StaticResource Field}">
+                <TextBlock Text="Truesight" Style="{StaticResource FieldHeader}"/>
+                <TextBox Height="36" VerticalContentAlignment="Center" AutomationProperties.Name="Truesight" Text="{Binding Bestiary.Senses.Truesight, UpdateSourceTrigger=PropertyChanged}"/>
+            </StackPanel>
+        </UniformGrid>
+        
+        <!-- Defence -->
+        <TextBlock Text="Defence" Style="{StaticResource Heading}" Margin="0 32 0 20"/>
+        <UniformGrid Columns="2" Margin="-7 10 -7 -10">
+            <StackPanel Style="{StaticResource Field}">
+                <TextBlock Text="Hit points" Style="{StaticResource FieldHeader}"/>
                 <TextBox Height="36" VerticalContentAlignment="Center" AutomationProperties.Name="Hit points" Text="{Binding Values.Hp, UpdateSourceTrigger=PropertyChanged, TargetNullValue={x:Static sys:String.Empty}}"/>
             </StackPanel>
-        </Grid>
+            <StackPanel Style="{StaticResource Field}">
+                <TextBlock Text="Armour Class" Style="{StaticResource FieldHeader}"/>
+                <TextBox Height="36" VerticalContentAlignment="Center" AutomationProperties.Name="Armour Class" Text="{Binding Bestiary.ArmourClass, UpdateSourceTrigger=PropertyChanged, TargetNullValue={x:Static sys:String.Empty}}"/>
+            </StackPanel>
+        </UniformGrid>
+        
+        <!-- Defence - Damage -->
+        <TextBlock Text="Damage" Style="{StaticResource GroupTitle}" Margin="0 20 0 0"/>
+        <ItemsControl ItemsSource="{Binding DamageTypeLists}" Focusable="False" Margin="-7 10 -7 0">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <UniformGrid Rows="1"/>
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <Border BorderBrush="{DynamicResource Brush.ControlBorder}" BorderThickness="1" CornerRadius="10" Padding="12 8 8 8" Margin="7 0" MinHeight="90">
+                        <StackPanel>
+                            <DockPanel Margin="0 0 0 4">
+                                <ToggleButton x:Name="AddButton" DockPanel.Dock="Right" Style="{StaticResource IconToggle}" IsChecked="{Binding IsAddOpen}" ToolTip="Add a damage type" AutomationProperties.Name="Add a damage type"
+                                              IsHitTestVisible="{Binding IsOpen, ElementName=AddPopup, Converter={StaticResource InvertBool}}">
+                                    <Path Style="{StaticResource IconSmall}" Data="{StaticResource Icon.ZoomIn}"/>
+                                </ToggleButton>
+                                <TextBlock Text="{Binding Title}" Style="{StaticResource FieldLabel}"/>
+                            </DockPanel>
+                            <Popup x:Name="AddPopup" PlacementTarget="{Binding ElementName=AddButton}" IsOpen="{Binding IsAddOpen}" StaysOpen="False" AllowsTransparency="True" HorizontalOffset="-12">
+                                <Border Style="{StaticResource PopupCard}" Padding="6" MinWidth="160">
+                                    <ItemsControl ItemsSource="{Binding Remaining}" Focusable="False">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Button Content="{Binding}" Style="{StaticResource GhostButton}" HorizontalContentAlignment="Left"
+                                                        Command="{Binding DataContext.AddCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"/>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </Border>
+                            </Popup>
+                            <ItemsControl ItemsSource="{Binding Items}" Focusable="False">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <DockPanel>
+                                            <Button DockPanel.Dock="Right" Style="{StaticResource IconButton}" Foreground="{DynamicResource Brush.Danger}" ToolTip="Remove" AutomationProperties.Name="Remove"
+                                                    Command="{Binding DataContext.RemoveCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}">
+                                                <Path Style="{StaticResource IconSmall}" Data="{StaticResource Icon.Close}"/>
+                                            </Button>
+                                            <TextBlock Text="{Binding}" VerticalAlignment="Center"/>
+                                        </DockPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        
+        <!-- Damage - Condition immunities -->
+        <TextBlock Text="Condition immunities" Style="{StaticResource GroupTitle}" Margin="0 20 0 0"/>
+        <ItemsControl ItemsSource="{Binding ConditionImmunities}" Style="{StaticResource ChipList}"/>
+        
+        
+        <!-- Abilities -->
+        <TextBlock Text="Abilities" Style="{StaticResource Heading}" Margin="0 32 0 20"/>
+        <UniformGrid Rows="1" Margin="-5 0">
+            <Border Style="{StaticResource AbilityCard}">
+                <StackPanel>
+                    <TextBlock Text="Strength" Style="{StaticResource AbilityName}" ToolTip="Strength"/>
+                    <TextBox Text="{Binding Bestiary.Strength, UpdateSourceTrigger=PropertyChanged}" Tag="{Binding Strength}" Style="{StaticResource AbilityScore}" AutomationProperties.Name="Strength"/>
+                    <Label Content="{Binding Strength.Modifier}" Style="{StaticResource AbilityModifier}"/>
+                    <ToggleButton IsChecked="{Binding Strength.IsProficient}" Content="{Binding Strength.Save}" Style="{StaticResource SaveButton}" AutomationProperties.Name="Strength saving throw"/>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource AbilityCard}">
+                <StackPanel>
+                    <TextBlock Text="Dexterity" Style="{StaticResource AbilityName}" ToolTip="Dexterity"/>
+                    <TextBox Text="{Binding Bestiary.Dexterity, UpdateSourceTrigger=PropertyChanged}" Tag="{Binding Dexterity}" Style="{StaticResource AbilityScore}" AutomationProperties.Name="Dexterity"/>
+                    <Label Content="{Binding Dexterity.Modifier}" Style="{StaticResource AbilityModifier}"/>
+                    <ToggleButton IsChecked="{Binding Dexterity.IsProficient}" Content="{Binding Dexterity.Save}" Style="{StaticResource SaveButton}" AutomationProperties.Name="Dexterity saving throw"/>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource AbilityCard}">
+                <StackPanel>
+                    <TextBlock Text="Constitution" Style="{StaticResource AbilityName}" ToolTip="Constitution"/>
+                    <TextBox Text="{Binding Bestiary.Constitution, UpdateSourceTrigger=PropertyChanged}" Tag="{Binding Constitution}" Style="{StaticResource AbilityScore}" AutomationProperties.Name="Constitution"/>
+                    <Label Content="{Binding Constitution.Modifier}" Style="{StaticResource AbilityModifier}"/>
+                    <ToggleButton IsChecked="{Binding Constitution.IsProficient}" Content="{Binding Constitution.Save}" Style="{StaticResource SaveButton}" AutomationProperties.Name="Constitution saving throw"/>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource AbilityCard}">
+                <StackPanel>
+                    <TextBlock Text="Intelligence" Style="{StaticResource AbilityName}" ToolTip="Intelligence"/>
+                    <TextBox Text="{Binding Bestiary.Intelligence, UpdateSourceTrigger=PropertyChanged}" Tag="{Binding Intelligence}" Style="{StaticResource AbilityScore}" AutomationProperties.Name="Intelligence"/>
+                    <Label Content="{Binding Intelligence.Modifier}" Style="{StaticResource AbilityModifier}"/>
+                    <ToggleButton IsChecked="{Binding Intelligence.IsProficient}" Content="{Binding Intelligence.Save}" Style="{StaticResource SaveButton}" AutomationProperties.Name="Intelligence saving throw"/>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource AbilityCard}">
+                <StackPanel>
+                    <TextBlock Text="Wisdom" Style="{StaticResource AbilityName}" ToolTip="Wisdom"/>
+                    <TextBox Text="{Binding Bestiary.Wisdom, UpdateSourceTrigger=PropertyChanged}" Tag="{Binding Wisdom}" Style="{StaticResource AbilityScore}" AutomationProperties.Name="Wisdom"/>
+                    <Label Content="{Binding Wisdom.Modifier}" Style="{StaticResource AbilityModifier}"/>
+                    <ToggleButton IsChecked="{Binding Wisdom.IsProficient}" Content="{Binding Wisdom.Save}" Style="{StaticResource SaveButton}" AutomationProperties.Name="Wisdom saving throw"/>
+                </StackPanel>
+            </Border>
+            <Border Style="{StaticResource AbilityCard}">
+                <StackPanel>
+                    <TextBlock Text="Charisma" Style="{StaticResource AbilityName}" ToolTip="Charisma"/>
+                    <TextBox Text="{Binding Bestiary.Charisma, UpdateSourceTrigger=PropertyChanged}" Tag="{Binding Charisma}" Style="{StaticResource AbilityScore}" AutomationProperties.Name="Charisma"/>
+                    <Label Content="{Binding Charisma.Modifier}" Style="{StaticResource AbilityModifier}"/>
+                    <ToggleButton IsChecked="{Binding Charisma.IsProficient}" Content="{Binding Charisma.Save}" Style="{StaticResource SaveButton}" AutomationProperties.Name="Charisma saving throw"/>
+                </StackPanel>
+            </Border>
+        </UniformGrid>
+
         <TextBlock Text="{Binding SourceName, StringFormat=This token uses the 5e.tools statblock of {0}.}" Style="{StaticResource Muted}" TextWrapping="Wrap" Margin="0 16 0 0"
                    Visibility="{Binding SourceName, Converter={StaticResource NotNullToVisible}}"/>
     </StackPanel>
