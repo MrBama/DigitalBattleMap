@@ -257,59 +257,22 @@ public class CampaignControllerViewModel : ViewModelBase, IPlayers
 
     private bool ValidateCampaignName(string name, out string errorMessage)
     {
-        return ValidateName(name, Campaigns.Select(p => p.Name).ToList(), out errorMessage);
+        return NameValidations.ValidateName(name, Campaigns.Select(p => p.Name).ToList(), out errorMessage);
     }
 
     private bool ValidatePlayerName(string name, out string errorMessage)
     {
-        return ValidateName(name, SelectedCampaign.Players.Select(p => p.Name).ToList(), out errorMessage);
-    }
-
-    private bool ValidateName(string name, List<string> existingNames, out string errorMessage)
-    {
-        errorMessage = "";
-        if (name == null || name == "")
-        {
-            errorMessage = "Name cannot be empty";
-            return false;
-        }
-
-        if (existingNames.SingleOrDefault(n => string.Equals(n, name, StringComparison.CurrentCultureIgnoreCase)) != null)
-        {
-            errorMessage = "Name already exists";
-            return false;
-        }
-
-        return true;
+        return NameValidations.ValidateName(name, SelectedCampaign.Players.Select(p => p.Name).ToList(), out errorMessage);
     }
 
     private bool ValidatePlayerNameEdit(string name, out string errorMessage)
     {
-        return ValidateNameEdit(name, SelectedCampaign.Players.Select(p => p.Name).ToList(), SelectedPlayer.Name, out errorMessage);
+        return NameValidations.ValidateNameEdit(name, SelectedCampaign.Players.Select(p => p.Name).ToList(), SelectedPlayer.Name, out errorMessage);
     }
 
     private bool ValidateCampaignNameEdit(string name, out string errorMessage)
     {
-        return ValidateNameEdit(name, Campaigns.Select(p => p.Name).ToList(), SelectedCampaign.Name, out errorMessage);
-    }
-
-    private bool ValidateNameEdit(string name, List<string> existingNames, string selectedName, out string errorMessage)
-    {
-        errorMessage = "";
-        if (name == null || name == "")
-        {
-            errorMessage = "Name cannot be empty";
-            return false;
-        }
-
-        var existingName = existingNames.SingleOrDefault(n => string.Equals(n, name, StringComparison.CurrentCultureIgnoreCase));
-        if (existingName != null && !string.Equals(existingName, selectedName, StringComparison.CurrentCultureIgnoreCase))
-        {
-            errorMessage = "Name already exists";
-            return false;
-        }
-
-        return true;
+        return NameValidations.ValidateNameEdit(name, Campaigns.Select(p => p.Name).ToList(), SelectedCampaign.Name, out errorMessage);
     }
 
     private void RemoveToken()

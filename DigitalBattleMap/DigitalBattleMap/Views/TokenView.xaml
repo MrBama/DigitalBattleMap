@@ -85,6 +85,7 @@
                                 <MenuItem Header="Move to back" Command="{Binding MoveToBackCommand}"/>
                                 <MenuItem Header="Add to player" Command="{Binding AddToPlayerCommand}"/>
                                 <MenuItem Header="{Binding LinkableObject.LinkToTokenButtonText}" Command="{Binding LinkToTokenCommand}"/>
+                                <MenuItem Header="Set custom name" Command="{Binding SetCustomNameCommand}"/>
                             </ContextMenu>
                         </Grid.ContextMenu>
                         <Grid.RowDefinitions>
@@ -101,7 +102,7 @@
                                 <ColumnDefinition Width="auto"/>
                                 <ColumnDefinition Width="auto"/>
                             </Grid.ColumnDefinitions>
-                            <Label Content="{Binding Token.Name}" FontWeight="Bold"/>
+                            <Label Content="{Binding CustomName}" FontWeight="Bold"/>
                             <Label Grid.Column="1" Content="ID:" HorizontalAlignment="Right" FontWeight="Bold"/>
                             <Label Grid.Column="2" Content="{Binding Id}" FontWeight="Bold"/>
                         </Grid>
